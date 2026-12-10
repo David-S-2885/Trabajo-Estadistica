@@ -1,4 +1,4 @@
-\documentclass[11pt, a4paper]{article}
+\documentclass[12pt, a4paper, twoside, titlepage]{article}
 
 % --- Codificación, idioma y tipografía ---
 \usepackage[utf8]{inputenc}
@@ -8,7 +8,7 @@
 \usepackage{microtype}
 
 % --- Márgenes y diseño de página ---
-\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage[left=3.5cm, top=2cm, right=3cm, includehead]{geometry}
 \usepackage{setspace}
 \onehalfspacing
 
@@ -26,18 +26,24 @@
 \definecolor{urjcgray}{HTML}{4B5563}
 \definecolor{urjcbglight}{HTML}{F9FAFB}
 
+\newcommand{\grado}{Grado en Matemáticas}
 \newcommand{\asignatura}{Estadística Matemáticas}
 \newcommand{\curso}{2026--2027}
 \newcommand{\titulopractica}{Práctica: Estadística con R}
 \newcommand{\subtitulopractica}{Cadenas de Markov, Estadística Descriptiva e Inferencia Estadística}
 
+\newcommand{\autorone}{Enrique Aldama Moradillo}
+\newcommand{\autortwo}{Sara Guillén Martínez}
+\newcommand{\autorthree}{David Sebastián Sticea Covaciu}
 \newcommand{\autores}{%
-    Enrique Aldama Moradillo \\
-    Sara Guillén Martínez \\
-    David Sebastián Sticea Covaciu%
+    \autorone \\
+    \autortwo \\
+    \autorthree
 }
 \newcommand{\grupoclase}{Grupo B}
 \newcommand{\fechaentrega}{22 de diciembre de 2026}
+
+\sloppy
 
 % ==============================================================================
 \begin{document}
@@ -52,13 +58,9 @@
 \tableofcontents
 \newpage
 
-\section{Cadenas de Markov: convergencia sin independencia}
-% \input{chapters/ejercicios_1_2}
-
-\section{Estadística descriptiva: análisis de datos reales}
-% \input{chapters/ejercicio_3}
-
-\section{Inferencia estadística: estimación, contrastes y regresión}
-% \input{chapters/ejercicio_4}
+\input{chapters/cadenas_markov}
+\input{chapters/estadistica_descriptiva}
+\input{chapters/inferencia_estadistica}
+\input{chapters/bibliografia}
 
 \end{document}
