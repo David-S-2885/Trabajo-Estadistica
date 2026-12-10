@@ -1,0 +1,356 @@
+---
+title: "Práctica de Estadística Matemática: ejercicio 1"
+output: html_document
+---
+
+## Artículo y objetivo
+
+Delahoz-Domínguez, E. J., & Hijón-Neira, R. (2025). SAIL-Y: A socioeconomic and gender-aware career recommender system. *Electronics, 14*(20), 4121. https://doi.org/10.3390/electronics14204121
+
+He elegido el artículo de Delahoz-Domínguez y Hijón-Neira (2025). Voy a contar sus vocales, consonantes y otros caracteres. Después estudiaré qué categoría suele aparecer después de otra y simularé nuevas secuencias con esas probabilidades.
+
+El texto procede del PDF completo depositado en [BURJC-Digital](https://burjcdigital.urjc.es/items/3f159d24-815d-4171-992e-adb1b73d2ab5). Incluyo las referencias y los encabezados que se extraen del PDF. Es posible que algunas letras dentro de imágenes no se puedan extraer.
+
+```{r preparacion}
+# Instalamos y cargamos los paquetes que vamos a utilizar.
+if (!require("pdftools")) {
+  install.packages("pdftools")
+}
+library(pdftools)
+
+if (!require("igraph")) {
+  install.packages("igraph")
+}
+library(igraph)
+```
+
+## a) Carga del texto
+
+Descargo el artículo en PDF y después extraigo el texto de todas las páginas.
+
+```{r carga}
+url_pdf <- "https://burjcdigital.urjc.es/server/api/core/bitstreams/2133ef90-cb29-4ccd-a27d-965454c7a0d6/content"
+
+# Descargo el PDF solo si no está ya guardado.
+if (!file.exists("SAIL-Y.pdf")) {
+  download.file(url_pdf, "SAIL-Y.pdf", mode = "wb")
+}
+
+# Leo todas las páginas y las uno en un solo texto.
+paginas <- pdf_text("SAIL-Y.pdf")
+texto <- paste(paginas, collapse = "")
+
+cat("Páginas leídas:", length(paginas), "\n")
+```
+
+
+## b) Clasificación y descriptiva
+
+Ahora voy a contar los caracteres del texto.
+
+Clasifico cada carácter en una de las tres categorías que se nos pide: vocales (también las acentuadas), consonantes y otros. En «Otros» tenemos los espacios, los números, los signos.
+
+Después calculo cuántos caracteres hay de cada categoría (frecuencia absoluta) y qué parte del total representa cada una (frecuencia relativa). Por último, dibujo un gráfico de barras para compararlas y así ver gráficamente su distribución.
+
+```{r frecuencias}
+# Separamos el texto en caracteres y pasamos las letras a minúsculas.
+caracteres <- strsplit(texto, "")[[1]]
+cat("Caracteres extraídos:", length(caracteres), "\n")
+estados <- c("Vocales", "Consonantes", "Otros")
+caracteres_minuscula <- tolower(caracteres)
+
+# Buscamos las vocales y las letras. \p{L} incluye letras con tilde.
+es_vocal <- grepl("[aeiouáéíóúàèìòùü]", caracteres_minuscula)
+es_letra <- grepl("\\p{L}", caracteres_minuscula, perl = TRUE)
+
+# Primero ponemos todos los caracteres en Otros después, cambiamos las letras a Consonantes y luego las vocales a Vocales.
+categorias <- rep("Otros", length(caracteres))
+categorias[es_letra] <- "Consonantes"
+categorias[es_vocal] <- "Vocales"
+
+# Fijamos el orden de las categorías: Vocales, Consonantes y Otros.
+categorias <- factor(categorias, levels = estados)
+
+# Frecuencia absoluta: número de caracteres de cada clase.
+# Frecuencia relativa: frecuencia absoluta dividida entre el total.
+f_abs <- table(categorias)
+f_rel <- as.numeric(f_abs) / length(categorias)
+names(f_rel) <- estados
+
+frecuencias <- data.frame(
+  Categoria = estados,
+  Absoluta = as.integer(f_abs),
+  Relativa = round(f_rel, 4)
+)
+print(frecuencias, row.names = FALSE)
+
+barplot(f_rel, col = c("skyblue", "salmon", "lightgreen"),
+        ylim = c(0, max(f_rel) * 1.15),
+        ylab = "Frecuencia relativa", main = "Distribución de caracteres")
+```
+
+En la tabla puedo ver cuántos caracteres hay de cada categoría y qué proporción representan. El gráfico ayuda a comparar esas proporciones. Las tres frecuencias relativas deben sumar 1 (antes de ser redondeadas).
+
+## c) Estimación por máxima verosimilitud
+
+Llamo \(x_V\), \(x_C\) y \(x_O\) al número de vocales, consonantes y caracteres de «Otros» que he contado. El total es \(n=x_V+x_C+x_O\).
+
+Quiero estimar las probabilidades \(p_V\), \(p_C\) y \(p_O\). Siguiendo el método de máxima verosimilitud, busco los valores que hacen mayor la verosimilitud de los caracteres observados:
+
+\[
+L(p_V,p_C,p_O)=p_V^{x_V}p_C^{x_C}p_O^{x_O},
+\qquad p_V+p_C+p_O=1.
+\]
+
+Al maximizarla, obtengo
+
+\[
+\widehat p_V=\frac{x_V}{n},\qquad
+\widehat p_C=\frac{x_C}{n},\qquad
+\widehat p_O=\frac{x_O}{n}.
+\]
+
+Estos valores coinciden con las frecuencias relativas del apartado b).
+
+```{r maxima-verosimilitud}
+# Tomamos los recuentos del apartado anterior y calculamos el total.
+recuentos <- as.numeric(f_abs)
+n <- sum(recuentos)
+
+# Estimamos las probabilidades dividiendo cada recuento entre el total.
+probabilidades_estimadas <- recuentos / n
+names(probabilidades_estimadas) <- estados
+print(round(probabilidades_estimadas, 4))
+
+# Calculamos la log-verosimilitud para dos probabilidades dadas. La probabilidad de Otros se obtiene restando las otras dos a 1.
+log_verosimilitud <- function(prob_v, prob_c) {
+  prob_o <- 1 - prob_v - prob_c
+  if (prob_v <= 0 || prob_c <= 0 || prob_o <= 0) {
+    return(NA)
+  }
+  
+  resultado <- recuentos[1] * log(prob_v) +
+    recuentos[2] * log(prob_c) +
+    recuentos[3] * log(prob_o)
+  return(resultado)
+}
+
+# Calculamos el valor de la función en las probabilidades estimadas.
+valor_maximo <- log_verosimilitud(probabilidades_estimadas[1],
+                                  probabilidades_estimadas[2])
+
+# Tomamos 80 valores alrededor de cada probabilidad estimada.
+valores_vocales <- seq(probabilidades_estimadas[1] - 0.1,
+                      probabilidades_estimadas[1] + 0.1,
+                      length.out = 80)
+
+valores_consonantes <- seq(probabilidades_estimadas[2] - 0.1,
+                          probabilidades_estimadas[2] + 0.1,
+                          length.out = 80)
+
+# Calculamos la función para cada combinación de valores.
+valores_grafico <- matrix(NA,
+                         nrow = length(valores_vocales),
+                         ncol = length(valores_consonantes))
+
+for (i in 1:length(valores_vocales)) {
+  for (j in 1:length(valores_consonantes)) {
+    valores_grafico[i, j] <-
+      log_verosimilitud(valores_vocales[i],
+                        valores_consonantes[j]) - valor_maximo
+  }
+}
+
+# Dibujamos la función y señalamos las probabilidades estimadas.
+image(valores_vocales, valores_consonantes, valores_grafico,
+      col = heat.colors(40),
+      xlab = "Probabilidad de vocal",
+      ylab = "Probabilidad de consonante",
+      main = "Log-verosimilitud cerca del máximo")
+
+contour(valores_vocales, valores_consonantes, valores_grafico,
+        add = TRUE, drawlabels = TRUE)
+
+points(probabilidades_estimadas[1], probabilidades_estimadas[2],
+       pch = 19, col = "blue", cex = 1.4)
+
+legend("topright", "Máximo", pch = 19, col = "blue", bty = "n")
+```
+
+El punto azul indica las probabilidades estimadas de vocal y consonante. La probabilidad de Otros se obtiene restando esas dos a 1.
+
+## d) Matriz y grafo de transición
+
+Para cada par de caracteres consecutivos observo la categoría del primero y la del segundo. Si, por ejemplo, cuento cuántas veces aparece una consonante después de una vocal, puedo dividir ese recuento entre el número total de vocales que tienen un carácter siguiente. 
+
+```{r transiciones}
+origen <- categorias[-length(categorias)]
+destino <- categorias[-1]
+
+recuentos_transicion <- table(Origen = origen, Destino = destino)
+P <- prop.table(recuentos_transicion, margin = 1)
+
+cat("Número de transiciones observadas:\n")
+print(recuentos_transicion)
+cat("Probabilidades de transición (filas: origen; columnas: destino):\n")
+print(round(P, 4))
+# Una flecha representa el paso entre dos categorías. El número sobre ella es la probabilidad condicional y su grosor también refleja dicha probabilidad.
+grafo <- graph_from_adjacency_matrix(as.matrix(P),
+                                     mode = "directed", weighted = TRUE)
+E(grafo)$label <- round(E(grafo)$weight, 2)
+E(grafo)$width <- 1 + 6 * E(grafo)$weight
+
+plot(grafo, layout = layout_in_circle(grafo), vertex.size = 46,
+     vertex.color = c("skyblue", "salmon", "lightgreen"),
+     vertex.label.color = "black", edge.arrow.size = 0.35,
+     edge.curved = 0.2, edge.label.cex = 0.8,
+     main = "Grafo dirigido de transiciones")
+```
+
+Cada círculo del grafo representa una categoría. Cada flecha señala una posible transición y lleva como peso su probabilidad estimada. Las filas de \(P\) por separado suman uno, dado que cada fila tiene todas las probabilidades posibles, lo cual es todos los casos.
+
+## e) Simulación estocástica
+
+Genero 30 simulaciones independientes para cada una de las longitudes pedidas: 100, 1.000 y 10.000 caracteres. La primera categoría se elige con las proporciones del artículo. Para elegir las siguientes utilizo la fila de la matriz \(P\) correspondiente a la categoría anterior. En cada simulación calculo cómo va cambiando la frecuencia relativa acumulada de vocales, consonantes y otros.
+
+
+```{r simulaciones, fig.width=12, fig.height=10}
+set.seed(2000)
+
+longitudes <- c(100, 1000, 10000)
+numero_simulaciones <- 30
+
+# Generamos una secuencia con el número de caracteres indicado.
+simular_secuencia <- function(longitud, matriz_transicion,
+                             probabilidades_iniciales) {
+  secuencia <- character(longitud)
+
+  # Elegimos la primera categoría con las proporciones del artículo.
+  secuencia[1] <- sample(estados, size = 1,
+                         prob = probabilidades_iniciales)
+
+  # Para las siguientes usamos la categoría que salió justo antes.
+  for (posicion in 2:longitud) {
+    secuencia[posicion] <- sample(
+      estados, size = 1,
+      prob = matriz_transicion[secuencia[posicion - 1], ]
+    )
+  }
+  return(secuencia)
+}
+
+# Aquí guardaremos las frecuencias acumuladas de cada longitud.
+frecuencias_por_longitud <- list()
+
+# Cada fila corresponde a una longitud y cada columna a una categoría.
+medias <- matrix(0, nrow = 3, ncol = 3)
+desviaciones <- matrix(0, nrow = 3, ncol = 3)
+
+# Mostramos los nueve gráficos en tres filas y tres columnas.
+par(mfrow = c(3, 3), mar = c(4, 4, 3, 1))
+
+for (indice_longitud in 1:3) {
+  longitud_actual <- longitudes[indice_longitud]
+
+  # Una matriz para vocales, otra para consonantes y otra para otros.Cada fila indica cuántos caracteres se han generado y cada columna corresponde a una de las 30 simulaciones.
+  frecuencias_acumuladas <- list(
+    matrix(0, longitud_actual, numero_simulaciones),
+    matrix(0, longitud_actual, numero_simulaciones),
+    matrix(0, longitud_actual, numero_simulaciones)
+  )
+
+  for (numero_simulacion in 1:numero_simulaciones) {
+    secuencia <- simular_secuencia(
+      longitud_actual, P, probabilidades_estimadas
+    )
+
+    for (indice_categoria in 1:3) {
+      frecuencias_acumuladas[[indice_categoria]][, numero_simulacion] <-
+        cumsum(secuencia == estados[indice_categoria]) /
+        (1:longitud_actual)
+    }
+  }
+
+  # Guardamos los resultados
+  frecuencias_por_longitud[[as.character(longitud_actual)]] <-
+    frecuencias_acumuladas
+
+  for (indice_categoria in 1:3) {
+    # Tomamos el último valor de cada una de las 30 simulaciones
+    frecuencias_finales <-
+      frecuencias_acumuladas[[indice_categoria]][longitud_actual, ]
+
+    medias[indice_longitud, indice_categoria] <-
+      mean(frecuencias_finales)
+
+    desviaciones[indice_longitud, indice_categoria] <-
+      sd(frecuencias_finales)
+
+    # Dibujamos una curva gris por cada simulación.
+    matplot(1:longitud_actual,
+            frecuencias_acumuladas[[indice_categoria]],
+            type = "l", lty = 1, col = "gray65",
+            ylim = c(0, 1),
+            xlab = "Caracteres generados",
+            ylab = "Frecuencia relativa acumulada",
+            main = paste(estados[indice_categoria],
+                         "- N =", longitud_actual))
+
+    # Marcamos en rojo la proporción obtenida en el artículo en la categoria
+    abline(h = probabilidades_estimadas[indice_categoria],
+           col = "red", lty = 2, lwd = 2)
+  }
+}
+# para volver al gráfico por imagen
+par(mfrow = c(1, 1))
+```
+
+En cada gráfico hay 30 curvas grises una por simulación. Cada curva muestra cómo cambia la proporción de una categoría a medida que generamos caracteres. La línea roja muestra la proporción de esa categoría en el artículo. 
+
+### Media y desviación típica
+
+Para cada longitud calculo la media y la desviación típica de las 30 frecuencias relativas **finales**. Dibujo las medias junto al valor del artículo y justo debajo las desviaciones típicas.
+
+```{r resumen-simulaciones, fig.width=12, fig.height=8}
+rownames(medias) <- longitudes
+colnames(medias) <- estados
+
+rownames(desviaciones) <- longitudes
+colnames(desviaciones) <- estados
+
+cat("Medias de las frecuencias finales:\n")
+print(round(medias, 4))
+
+cat("Desviaciones típicas de las frecuencias finales:\n")
+print(round(desviaciones, 4))
+
+# Fila superior: medias. Fila inferior: desviaciones típicas.
+par(mfrow = c(2, 3), mar = c(4, 4, 3, 1))
+
+for (j in 1:3) {
+  plot(1:3, medias[, j], type = "b", pch = 19,
+       col = "steelblue", xaxt = "n",
+       ylim = range(c(medias[, j], probabilidades_estimadas[j])),
+       xlab = "Longitud N", ylab = "Frecuencia relativa",
+       main = paste("Media -", estados[j]))
+
+  axis(1, at = 1:3, labels = longitudes)
+
+  abline(h = probabilidades_estimadas[j],
+         col = "red", lty = 2, lwd = 2)
+}
+
+for (j in 1:3) {
+  plot(1:3, desviaciones[, j], type = "b", pch = 19,
+       col = "darkgreen", xaxt = "n",
+       ylim = c(0, max(desviaciones[, j]) * 1.1),
+       xlab = "Longitud N", ylab = "Desviación típica",
+       main = paste("Desviación típica -", estados[j]))
+
+  axis(1, at = 1:3, labels = longitudes)
+}
+
+par(mfrow = c(1, 1))
+```
+
+En la fila superior comparo la media de las simulaciones con la proporción del artículo (marcada en rojo). En la fila inferior veo cómo cambia la desviación típica al aumentar la longitud. Las medias tienden a acercarse a las proporciones del artículo y las desviaciones típicas disminuyen, aunque no haya ocurrido de forma exacta se puede comprobar como la media tiende a aproximarse al valro del artículo y la desviación típica se va reduciendo.
