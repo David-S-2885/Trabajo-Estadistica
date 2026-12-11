@@ -24,7 +24,7 @@ if (!require("igraph")) {
 library(igraph)
 
 # Guardado automático de las gráficas en la carpeta de trabajo de R.
-carpeta_graficas <- "graficas"
+carpeta_graficas <- file.path(dirname(knitr::current_input(dir = TRUE)), "graficas")
 
 preparar_guardado_grafico <- function() {
   if (grDevices::dev.cur() == 1) {
@@ -43,26 +43,24 @@ guardar_grafico <- function(nombre, ancho = 7, alto = 5) {
     bg = "white"
   )
   grDevices::dev.off()
+  cat("Gráfica actualizada:",   normalizePath(file.path(carpeta_graficas, nombre)), "\n")
   grDevices::dev.set(dispositivo_original)
   invisible(NULL)
 }
 ```
 
-## a) Carga del texto
+## a) Carga del texto (hecho como dice el mensaje del aula virtual)
 
-Descargo el artículo en PDF y después extraigo el texto de todas las páginas.
+Leo el artículo desde su enlace y uno el texto de todas sus páginas. Después sustituyo los saltos de línea y los espacios seguidos por un solo espacio, como si hubiera copiado y pegado el texto del PDF.
 
 ```{r carga}
 url_pdf <- "https://burjcdigital.urjc.es/server/api/core/bitstreams/2133ef90-cb29-4ccd-a27d-965454c7a0d6/content"
 
-# Descargo el PDF solo si no está ya guardado.
-if (!file.exists("SAIL-Y.pdf")) {
-  download.file(url_pdf, "SAIL-Y.pdf", mode = "wb")
-}
+# Leo el PDF directamente desde el enlace.
+paginas <- pdf_text(url_pdf)
 
-# Leo todas las páginas y las uno en un solo texto.
-paginas <- pdf_text("SAIL-Y.pdf")
-texto <- paste(paginas, collapse = "")
+# Uno las páginas y dejo un solo espacio donde haya varios seguidos.
+texto <- gsub("\\s+", " ", paste(paginas, collapse = " "))
 
 cat("Páginas leídas:", length(paginas), "\n")
 ```
@@ -398,3 +396,51 @@ par(mfrow = c(1, 1))
 ```
 
 En la fila superior comparo la media de las simulaciones con la proporción del artículo (marcada en rojo). En la fila inferior veo cómo cambia la desviación típica al aumentar la longitud. Las medias tienden a acercarse a las proporciones del artículo y las desviaciones típicas disminuyen, aunque no haya ocurrido de forma exacta se puede comprobar como la media tiende a aproximarse al valro del artículo y la desviación típica se va reduciendo.
+
+
+
+
+## Ejercicio 2. Análisis de los resultados
+
+### a) 
+
+Sí se observa convergencia, como podemos ver en la imagen 4 que recoge los gráficos de las simulaciones del apartado e). Al principio, cuando hay pocos caracteres uno solo puede cambiar bastante la proporción. Cuando hay muchos, las proporciones se van quedando cerca de un valor, aunque sigan teniendo pequeñas subidas y bajadas.
+
+Con 100 caracteres todavía se ven bastantes cambios en las curvas, con 1.000 las proporciones se van estabilizando y con 10.000 se mantienen más cerca de un mismo valor para cada categoría. Esto muestra que al aumentar la longitud de la secuencia (N) las frecuencias relativas van cambiando menos y se van estabilizando.
+
+
+### b)
+
+Al final del apartado e) podemos ver una tabla con las desviaciones típicas y debajo sus gráficas. La desviación típica mide cuánto se separan los resultados alrededor de su media, cuanto mayor es más separados están y más variabilidad hay.
+
+En las tres categorías vemos que cuanto mayor es N más pequeña es la desviación típica y más se acerca a cero. Por ejemplo, en las vocales pasa de 0,0368 con \(N=100\) a 0,0129 con \(N=1.000\) y a 0,0043 con \(N=10.000\). Lo mismo ocurre con las consonantes cuyos valores bajan de 0,0328 a 0,0131 y a 0,0037 y con otros que pasan de 0,0536 a 0,0191 y a 0,0052 para esas mismas longitudes. También podemos comprobar esta disminución en las tres gráficas de desviación típica, donde las líneas van bajando.
+
+Por todo ello, al generar más caracteres las frecuencias finales de las 30 simulaciones quedan más agrupadas alrededor de su media. Esto indica que las simulaciones más largas dan resultados finales más parecidos entre sí y tienen menos variabilidad.
+
+
+### c) Comparación con el artículo
+
+Sí, los resultados muestran que las frecuencias simuladas tienden a acercarse a las proporciones del texto original al aumentar la longitud. Para comprobarlo comparo las proporciones del artículo con la media de las 30 frecuencias finales de cada categoría.
+
+| Resultado | Vocales | Consonantes | Otros |
+|:---|---:|---:|---:|
+| Artículo | 0,3006 | 0,4808 | 0,2187 |
+| Media con N = 100 | 0,3073 | 0,4673 | 0,2253 |
+| Media con N = 1.000 | 0,3046 | 0,4770 | 0,2184 |
+| Media con N = 10.000 | 0,3017 | 0,4812 | 0,2171 |
+
+Como podemos ver en la tabla al pasar de 100 a 1.000 caracteres las medias se acercan a las proporciones del artículo en las tres categorías. Con 10.000 caracteres también obtenemos valores próximos a los del artículo y las tres medias quedan más cerca que con 100. Por ejemplo, en otros la proporción del artículo es 0,2187. Con 100 caracteres obtenemos una media de 0,2253, mientras que con 1.000 y 10.000 obtenemos 0,2184 y 0,2171. Estos dos últimos valores quedan cerca de la proporción original.
+
+Durante esta aproximación aparecen pequeñas oscilaciones para otros, la media de 1.000 caracteres queda un poco más cerca del artículo que la de 10.000. En las vocales y las consonantes, la distancia al valor del artículo disminuye en las tres longitudes estudiadas. Estas pequeñas diferencias se deben a la variación aleatoria de las simulaciones. Como hemos comentado antes puede haber pequeñas subidas y bajadas durante la aproximación. Aún así sigue confirmando la tendencia que vemos en los resultados, ya que las medias de las secuencias más largas quedan próximas a las proporciones del texto original.
+
+En las gráficas de las medias de la imagen 5 podemos comprobar estas diferencias mirando la distancia de cada punto azul a la línea roja. Además, en la imagen 4 vemos que las curvas de las secuencias de 10.000 caracteres terminan agrupadas en una zona cercana a las proporciones del artículo. Que estén más agrupadas indica que los resultados son más parecidos entre sí, aunque en otros su media pueda quedar un poquito más lejos de la línea roja que con 1.000.
+
+
+### d) Ley de los Grandes Números e independencia
+
+La Ley de los Grandes Números que hemos estudiado tiene como hipótesis que las observaciones sean independientes e idénticamente distribuidas, con varianza finita. Bajo estas condiciones la media muestral converge en probabilidad al valor esperado de las observaciones.
+Esto se relaciona con nuestro ejercicio porque la frecuencia relativa acumulada de una categoría también es una media. Por ejemplo, si contamos 1 cuando aparece una vocal y 0 en cualquier otro caso, al sumar esos valores y dividir entre el número de caracteres obtenemos la proporción de vocales.
+
+Dentro de cada secuencia simulada hay dependencia entre las categorías consecutivas. Para elegir la siguiente categoría utilizamos la fila de P correspondiente a la categoría que acaba de salir. P contiene las probabilidades de transición que hemos calculado a partir del artículo. Por ejemplo, si sale una vocal, utilizamos la fila de vocales para sortear la siguiente categoría. Si después sale una consonante, utilizamos la fila de consonantes para continuar. De este modo la categoría anterior dice qué probabilidades usamos en cada paso. En cambio, las 30 simulaciones de cada longitud son independientes entre sí. Cada una empieza de nuevo, sorteando la primera categoría con las proporciones del artículo y realizando sus propios sorteos para generar las siguientes. El resultado de una simulación no interviene en la generación de las demás.
+
+Por tanto, dentro de nuestras secuencias no se cumple la hipótesis de independencia. Sin embargo, el propio enunciado de la práctica explica que Markov demostró que las frecuencias relativas pueden estabilizarse y converger a largo plazo incluso cuando existe dependencia entre las observaciones. Nuestros resultados concuerdan con lo estudiado por Markov. Al aumentar la longitud de las secuencias, hemos observado que las frecuencias se van estabilizando, aunque cada categoría dependa de la anterior. Esto es compatible con lo que explica el enunciado sobre las cadenas de Markov. Por tanto, la independencia entre observaciones no es imprescindible para que pueda producirse la convergencia.
