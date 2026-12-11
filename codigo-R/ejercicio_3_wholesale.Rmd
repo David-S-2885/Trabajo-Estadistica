@@ -46,13 +46,23 @@ col_region <- c(Lisboa = "#9467BD", Oporto = "#2CA02C", Otras = "#FF7F0E")
 
 ## Carga y control de calidad
 
+El documento es autocontenido: no lee ningún fichero local. Descarga el ZIP oficial del dataset desde UCI Machine Learning Repository en una carpeta temporal, lo descomprime y lee `Wholesale customers data.csv`. Después se seleccionan las cuatro variables del estudio y se conservan solo las filas completas (`complete.cases()`), de modo que los requisitos del enunciado se comprueban sobre el conjunto definitivo.
+
 ```{r carga}
-url_datos <- paste0("https://archive.ics.uci.edu/ml/machine-learning-databases/",
-                    "00292/Wholesale%20customers%20data.csv")
-if (!file.exists("wholesale_customers.csv")) {
-  download.file(url_datos, "wholesale_customers.csv", mode = "wb")
-}
-datos_orig <- read.csv("wholesale_customers.csv")
+url_datos <- "https://archive.ics.uci.edu/static/public/292/wholesale+customers.zip"
+
+zipfile <- tempfile(fileext = ".zip")
+download.file(url_datos, zipfile, mode = "wb")
+
+carpeta <- tempfile()
+dir.create(carpeta)
+unzip(zipfile, exdir = carpeta)
+
+# Localizar y leer el fichero CSV dentro del ZIP
+fichero <- list.files(carpeta, pattern = "Wholesale customers data\\.csv$",
+                      recursive = TRUE, full.names = TRUE)
+datos_orig <- read.csv(fichero[1])
+str(datos_orig)
 
 # Codificación de la ficha de UCI: Channel 1 = Horeca, 2 = Retail;
 # Region 1 = Lisboa, 2 = Oporto, 3 = Otras
@@ -61,20 +71,69 @@ datos_orig$Channel <- factor(datos_orig$Channel, levels = 1:2,
 datos_orig$Region  <- factor(datos_orig$Region, levels = 1:3,
                              labels = c("Lisboa", "Oporto", "Otras"))
 
+# Seleccionar las variables del estudio
 vars_cuanti <- c("Grocery", "Detergents_Paper")
-datos <- datos_orig[, c("Channel", "Region", vars_cuanti)]
-N <- nrow(datos)
+datos_brutos <- datos_orig[, c("Channel", "Region", vars_cuanti)]
 
-# Requisitos del enunciado
-cat("Observaciones:", N, "\n")
-print(colSums(is.na(datos)))                       # valores ausentes
-cat("Filas duplicadas:", sum(duplicated(datos_orig)), "\n")
-print(sapply(datos[vars_cuanti], function(x)
-  c(distintos = length(unique(x)), frec_max = max(table(x)) / length(x))))
-print(table(Canal = datos$Channel, Region = datos$Region))
+# Registrar el tamaño antes de filtrar y conservar solo filas completas
+n_inicial <- nrow(datos_brutos)
+datos <- datos_brutos[complete.cases(datos_brutos), ]
+N <- nrow(datos)
 ```
 
-No hay ausentes ni duplicados. Solo se quitan las columnas que no se usan (`Fresh`, `Milk`, `Frozen`, `Delicassen`).
+### Requisito 1: tamaño del dataset (al menos 300 observaciones completas)
+
+```{r req-tamano}
+n_inicial
+N
+N >= 300
+```
+
+### Requisito 2: variables cuantitativas (al menos 5 valores distintos y ningún valor por encima del 50 %)
+
+```{r req-cuantitativas}
+# Número de valores distintos (requisito: >= 5)
+valores_distintos <- sapply(datos[vars_cuanti], function(x) length(unique(x)))
+valores_distintos
+valores_distintos >= 5
+
+# Proporción máxima de un único valor (requisito: <= 0.50)
+prop_maxima <- sapply(datos[vars_cuanti], function(x) max(table(x)) / length(x))
+round(prop_maxima, 4)
+prop_maxima <= 0.50
+```
+
+### Requisito 3: variables cualitativas
+
+`Region` es la variable con al menos 3 niveles (mínimo 30 observaciones por nivel) y `Channel` la de al menos 2 niveles (mínimo 20 observaciones por nivel).
+
+```{r req-cualitativas}
+freq_region <- table(datos$Region)
+freq_canal  <- table(datos$Channel)
+
+# Region (>= 3 niveles y >= 30 observaciones por nivel)
+freq_region
+length(freq_region) >= 3
+all(freq_region >= 30)
+
+# Channel (>= 2 niveles y >= 20 observaciones por nivel)
+freq_canal
+length(freq_canal) >= 2
+all(freq_canal >= 20)
+
+# Tabla cruzada de las dos cualitativas
+table(Canal = datos$Channel, Region = datos$Region)
+```
+
+### Requisito 4: calidad de los datos
+
+```{r req-calidad}
+sum(is.na(datos_orig))   # ausentes en el fichero original
+sum(is.na(datos))        # ausentes en el conjunto definitivo
+cat("Filas duplicadas:", sum(duplicated(datos_orig)), "\n")
+```
+
+El fichero original no tiene valores ausentes ni filas duplicadas, así que `complete.cases()` no elimina ninguna fila (`n_inicial` = `N` = 440). Solo se quitan las columnas que no se usan (`Fresh`, `Milk`, `Frozen`, `Delicassen`).
 
 ## a) Muestreo y representatividad
 
