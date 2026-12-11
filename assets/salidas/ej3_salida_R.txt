@@ -1,0 +1,184 @@
+Observaciones: 440 
+         Channel           Region          Grocery Detergents_Paper 
+               0                0                0                0 
+Filas duplicadas: 0 
+               Grocery Detergents_Paper
+distintos 4.300000e+02     4.170000e+02
+frec_max  4.545455e-03     4.545455e-03
+        Region
+Canal    Lisboa Oporto Otras
+  Horeca     59     28   211
+  Retail     18     19   105
+    Horeca Retail
+N_h    298    142
+n_h    149     71
+Tamaño de la muestra: 220 
+
+Lisboa Oporto  Otras 
+    29     21    170 
+        Lisboa Oporto Otras
+Fichero   17.5   10.7  71.8
+Muestra   13.2    9.5  77.3
+         Grocery Detergents_Paper 
+           0.632            0.598 
+         Grocery Detergents_Paper 
+             270              275 
+
+== Grocery ==
+          Media Mediana    P25     P75     DT
+Fichero  7951.3  4755.5 2153.0 10655.8 9503.2
+Muestra  7756.3  4785.5 2152.8  9787.2 9821.8
+Dif. (%)   -2.5     0.6    0.0    -8.2    3.4
+D = 0.025 
+
+== Detergents_Paper ==
+          Media Mediana   P25    P75     DT
+Fichero  2881.5   816.5 256.8 3922.0 4767.9
+Muestra  2784.7   771.0 273.8 3846.2 5004.8
+Dif. (%)   -3.4    -5.6   6.6   -1.9    5.0
+D = 0.025 
+         Grocery Detergents_Paper
+Media    7756.27          2784.65
+Mediana  4785.50           771.00
+P10      1430.10            91.80
+P25      2152.75           273.75
+P75      9787.25          3846.25
+P90     16847.20          6904.70
+Min         3.00             3.00
+Max     92780.00         40827.00
+DT       9821.80          5004.76
+RIC      7634.50          3572.50
+CV          1.27             1.80
+g1          4.55             4.44
+g2         30.74            26.48
+         Grocery Detergents_Paper 
+            5659             2648 
+   Grocery Detergents_Paper
+g1   -1.25            -0.23
+g2    6.60            -0.26
+Grocery : atípicos = 12 | en log = 2 
+Detergents_Paper : atípicos = 12 | en log = 1 
+   Channel Region Fresh Milk Grocery Frozen Detergents_Paper Delicassen
+76  Horeca  Otras 20398 1137       3   4407                3        975
+   Grocery Detergents_Paper
+g1   -0.19            -0.11
+g2    0.15            -0.59
+Horeca Retail 
+  3.43   4.08 
+
+== Grocery según Channel ==
+         n    Media Mediana       DT    RIC   CV
+Horeca 149  4025.47    2707  3718.29 3257.0 0.92
+Retail  71 15585.70   12121 13445.13 8495.5 0.86
+eta^2 = 0.304 | eta^2 (log) = 0.389 
+
+== Grocery según Region ==
+         n    Media Mediana       DT     RIC   CV
+Lisboa  29  4869.45    2576  5183.66 4061.00 1.06
+Oporto  21 11579.14    7021 14293.33 8826.00 1.23
+Otras  170  7776.49    4980  9650.53 7620.75 1.24
+eta^2 = 0.026 | eta^2 (log) = 0.031 
+
+== Detergents_Paper según Channel ==
+         n   Media Mediana      DT  RIC   CV
+Horeca 149  726.59     397 1013.59  636 1.39
+Retail  71 7103.69    4973 6946.56 4115 0.98
+eta^2 = 0.356 | eta^2 (log) = 0.548 
+
+== Detergents_Paper según Region ==
+         n   Media Mediana      DT     RIC   CV
+Lisboa  29 1744.76   562.0 2881.77  634.00 1.65
+Oporto  21 5077.67  1679.0 8572.25 5849.00 1.69
+Otras  170 2678.79   815.5 4640.67 3545.75 1.73
+eta^2 = 0.026 | eta^2 (log) = 0.014 
+         Grocery Detergents_Paper 
+            4.48            12.53 
+    Pearson    Spearman Pearson_log 
+      0.937       0.793       0.798 
+          Horeca Retail
+n        149.000 71.000
+Pearson    0.545  0.954
+Spearman   0.508  0.867
+Pearson sin los 5 mayores: 0.837 
+Horeca Retail 
+  0.14   0.42 
+
+Call:
+lm(formula = Detergents_Paper ~ Grocery, data = muestra)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-8470.3  -537.1   141.8   652.4  6900.0 
+
+Coefficients:
+              Estimate Std. Error t value Pr(>|t|)    
+(Intercept) -917.16394  151.09192   -6.07  5.6e-09 ***
+Grocery        0.47727    0.01209   39.48  < 2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 1757 on 218 degrees of freedom
+Multiple R-squared:  0.8773,	Adjusted R-squared:  0.8767 
+F-statistic:  1558 on 1 and 218 DF,  p-value: < 2.2e-16
+
+
+Call:
+lm(formula = log(Detergents_Paper) ~ log(Grocery), data = muestra)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-4.5601 -0.4721  0.2527  0.6476  2.9797 
+
+Coefficients:
+             Estimate Std. Error t value Pr(>|t|)    
+(Intercept)  -3.17667    0.51164  -6.209 2.66e-09 ***
+log(Grocery)  1.17931    0.06023  19.582  < 2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 1.026 on 218 degrees of freedom
+Multiple R-squared:  0.6375,	Adjusted R-squared:  0.6359 
+F-statistic: 383.4 on 1 and 218 DF,  p-value: < 2.2e-16
+
+M1: aumento de Y por cada 1000 u.m. de X: 477.3 
+M2: aumento (%) de Y si X se duplica: 126.5 
+           media_y media_exp_ajustado 
+              2785               1788 
+    factor_Duan R2_sin_corregir         R2_Duan 
+          1.518           0.714           0.874 
+Horeca Retail 
+ 0.764  1.142 
+  (Intercept)  log(Grocery) ChannelRetail 
+       -0.567         0.814         1.438 
+Cook > 4/n: 16 | máxima: 1.94 (cliente 334 ) | palanca máxima: 0.35 (cliente 86 )
+Cook > 4/n: 11 | máxima: 1.22 (cliente 76 ) | palanca máxima: 0.19 (cliente 76 )
+(Intercept)     Grocery          R2 
+   -670.038       0.439       0.815 
+   Channel Region Fresh Milk Grocery Frozen Detergents_Paper Delicassen
+76  Horeca  Otras 20398 1137       3   4407                3        975
+ (Intercept) log(Grocery)           R2 
+      -3.974        1.272        0.636 
+ (Intercept) log(Grocery)           R2 
+      -5.048        1.405        0.771 
+   g1    g2 
+-1.02  2.54 
+R version 4.6.2 (2026-10-29 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26300)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=Spanish_Spain.utf8  LC_CTYPE=Spanish_Spain.utf8   
+[3] LC_MONETARY=Spanish_Spain.utf8 LC_NUMERIC=C                  
+[5] LC_TIME=Spanish_Spain.utf8    
+
+time zone: Europe/Madrid
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.6.2

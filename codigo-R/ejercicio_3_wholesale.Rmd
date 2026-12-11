@@ -1,0 +1,393 @@
+---
+title: "Práctica de Estadística Matemática: ejercicio 3"
+output: html_document
+---
+
+## Datos y objetivo
+
+Cardoso, M. (2013). *Wholesale customers* [Conjunto de datos]. UCI Machine Learning Repository. https://doi.org/10.24432/C5030X (https://archive.ics.uci.edu/dataset/292/wholesale+customers). Licencia CC BY 4.0.
+
+El fichero recoge el gasto anual, en unidades monetarias (u.m.), de 440 clientes de un distribuidor mayorista portugués en seis familias de productos, junto con el canal del cliente (Horeca o Retail) y su región (Lisboa, Oporto u Otras).
+
+Variables elegidas para los ejercicios 3 y 4:
+
+* Cuantitativas: `Grocery` (alimentación envasada, $X$) y `Detergents_Paper` (droguería y papel, $Y$).
+* Cualitativas: `Region` (3 niveles) y `Channel` (2 niveles).
+
+Solo se usa R base. Cada figura se muestra en pantalla y se guarda también en PDF en `../assets/imagenes/ej3/` para la memoria.
+
+```{r preparacion}
+# Semilla fija para que la muestra sea siempre la misma
+set.seed(2026)
+
+# Carpeta de las figuras de la memoria
+dir_fig <- file.path("..", "assets", "imagenes", "ej3")
+dir.create(dir_fig, recursive = TRUE, showWarnings = FALSE)
+
+# Guarda la figura en PDF y la vuelve a dibujar en pantalla
+guardar_y_mostrar <- function(nombre, dibujo, ancho = 7, alto = 3) {
+  pdf(file.path(dir_fig, paste0(nombre, ".pdf")), width = ancho, height = alto)
+  dibujo()
+  invisible(dev.off())
+  dibujo()
+}
+
+# Eje logarítmico con etiquetas 10, 100, 1 000... en vez de 1e+03
+eje_log <- function(lado, valores, ...) {
+  rango  <- range(valores[valores > 0])
+  marcas <- 10^(floor(log10(rango[1])):ceiling(log10(rango[2])))
+  axis(lado, at = marcas, las = 1, ...,
+       labels = formatC(marcas, format = "d", big.mark = " "))
+}
+
+col_canal  <- c(Horeca = "#1F77B4", Retail = "#D62728")
+col_region <- c(Lisboa = "#9467BD", Oporto = "#2CA02C", Otras = "#FF7F0E")
+```
+
+## Carga y control de calidad
+
+```{r carga}
+url_datos <- paste0("https://archive.ics.uci.edu/ml/machine-learning-databases/",
+                    "00292/Wholesale%20customers%20data.csv")
+if (!file.exists("wholesale_customers.csv")) {
+  download.file(url_datos, "wholesale_customers.csv", mode = "wb")
+}
+datos_orig <- read.csv("wholesale_customers.csv")
+
+# Codificación de la ficha de UCI: Channel 1 = Horeca, 2 = Retail;
+# Region 1 = Lisboa, 2 = Oporto, 3 = Otras
+datos_orig$Channel <- factor(datos_orig$Channel, levels = 1:2,
+                             labels = c("Horeca", "Retail"))
+datos_orig$Region  <- factor(datos_orig$Region, levels = 1:3,
+                             labels = c("Lisboa", "Oporto", "Otras"))
+
+vars_cuanti <- c("Grocery", "Detergents_Paper")
+datos <- datos_orig[, c("Channel", "Region", vars_cuanti)]
+N <- nrow(datos)
+
+# Requisitos del enunciado
+cat("Observaciones:", N, "\n")
+print(colSums(is.na(datos)))                       # valores ausentes
+cat("Filas duplicadas:", sum(duplicated(datos_orig)), "\n")
+print(sapply(datos[vars_cuanti], function(x)
+  c(distintos = length(unique(x)), frec_max = max(table(x)) / length(x))))
+print(table(Canal = datos$Channel, Region = datos$Region))
+```
+
+No hay ausentes ni duplicados. Solo se quitan las columnas que no se usan (`Fresh`, `Milk`, `Frozen`, `Delicassen`).
+
+## a) Muestreo y representatividad
+
+Muestreo estratificado por `Channel` con afijación proporcional, $n = 220$ ($f = 1/2$): un m.a.s. sin reposición de 149 clientes Horeca y 71 Retail. No se estratifica por `Region` para que su distribución en la muestra sea aleatoria y los contrastes $\chi^2$ del ejercicio 4 tengan sentido.
+
+```{r muestreo}
+N_h <- table(datos$Channel)
+n   <- 220
+n_h <- round(n * N_h / N)            # 149 y 71 (exacto, porque f = 1/2)
+print(rbind(N_h, n_h))
+
+indices <- unlist(lapply(names(N_h), function(h)
+  sample(which(datos$Channel == h), size = n_h[h])))
+muestra <- datos[sort(indices), ]
+cat("Tamaño de la muestra:", nrow(muestra), "\n")
+
+# Región (no controlada por el diseño): composición en el fichero y en la muestra
+print(table(muestra$Region))
+print(round(100 * rbind(Fichero = prop.table(table(datos$Region)),
+                        Muestra = prop.table(table(muestra$Region))), 1))
+
+# Ganancia de precisión de la estratificación: Var(est) / Var(mas) ~ sum(W_h S_h^2) / S^2
+W_h <- as.numeric(N_h) / N
+ratio_var <- sapply(vars_cuanti, function(v)
+  sum(W_h * tapply(datos[[v]], datos$Channel, var)) / var(datos[[v]]))
+print(round(ratio_var, 3))
+
+# Tamaño de un m.a.s. sin reposición con la misma varianza:
+# (1 - n'/N) / n' = (1 - f) / n * ratio  =>  n' = 1 / ((1 - f) / n * ratio + 1 / N)
+print(round(1 / ((1 - n / N) / n * ratio_var + 1 / N)))
+```
+
+```{r representatividad}
+resumen <- function(x) c(Media = mean(x), Mediana = median(x),
+                         P25 = unname(quantile(x, 0.25)),
+                         P75 = unname(quantile(x, 0.75)), DT = sd(x))
+
+# Distancia de Kolmogorov entre las dos funciones de distribución empíricas
+dist_kolmogorov <- function(x, y) {
+  p <- sort(unique(c(x, y)))
+  max(abs(ecdf(x)(p) - ecdf(y)(p)))
+}
+
+for (v in vars_cuanti) {
+  cat("\n==", v, "==\n")
+  t1 <- rbind(Fichero = resumen(datos[[v]]), Muestra = resumen(muestra[[v]]))
+  print(round(rbind(t1, `Dif. (%)` = 100 * (t1[2, ] / t1[1, ] - 1)), 1))
+  cat("D =", round(dist_kolmogorov(muestra[[v]], datos[[v]]), 3), "\n")
+}
+
+guardar_y_mostrar("fig_a_fde", function() {
+  par(mfrow = c(1, 2), mar = c(4, 4, 2, 1), cex = 0.8)
+  for (v in vars_cuanti) {
+    plot(ecdf(datos[[v]]), log = "x", xlim = range(datos[[v]]), xaxt = "n",
+         do.points = FALSE, verticals = TRUE, col = "grey40", lwd = 2,
+         main = v, xlab = paste(v, "(u.m., escala log)"), ylab = "F(x)")
+    plot(ecdf(muestra[[v]]), do.points = FALSE, verticals = TRUE,
+         col = "#D62728", lwd = 1.2, lty = 2, add = TRUE)
+    eje_log(1, datos[[v]])
+    legend("topleft", c("Fichero (N = 440)", "Muestra (n = 220)"),
+           col = c("grey40", "#D62728"), lwd = c(2, 1.2), lty = c(1, 2), bty = "n")
+  }
+}, ancho = 7, alto = 2.8)
+```
+
+## b) Análisis univariante
+
+Asimetría $g_1 = m_3 / m_2^{3/2}$ y curtosis en exceso $g_2 = m_4 / m_2^2 - 3$, con $m_k = \frac1n \sum_i (x_i - \bar x)^k$. Percentiles con `type = 7` (por defecto en R).
+
+```{r univariante}
+asimetria <- function(x) { d <- x - mean(x); mean(d^3) / mean(d^2)^1.5 }
+curtosis  <- function(x) { d <- x - mean(x); mean(d^4) / mean(d^2)^2 - 3 }
+
+descriptiva <- function(x) {
+  q <- quantile(x, c(0.10, 0.25, 0.50, 0.75, 0.90))
+  c(Media = mean(x), Mediana = unname(q[3]), P10 = unname(q[1]),
+    P25 = unname(q[2]), P75 = unname(q[4]), P90 = unname(q[5]),
+    Min = min(x), Max = max(x), DT = sd(x), RIC = IQR(x),
+    CV = sd(x) / mean(x), g1 = asimetria(x), g2 = curtosis(x))
+}
+print(round(sapply(muestra[vars_cuanti], descriptiva), 2))
+
+# DT "robusta": en una normal RIC = 1.349 * sigma
+print(round(sapply(muestra[vars_cuanti], function(x) IQR(x) / 1.349), 0))
+
+# Forma en escala logarítmica
+print(round(sapply(log(muestra[vars_cuanti]), function(x)
+  c(g1 = asimetria(x), g2 = curtosis(x))), 2))
+
+# Atípicos con el mismo criterio que boxplot() (bigotes a 1.5 veces el RIC)
+for (v in vars_cuanti) {
+  cat(v, ": atípicos =", length(boxplot.stats(muestra[[v]])$out),
+      "| en log =", length(boxplot.stats(log(muestra[[v]]))$out), "\n")
+}
+
+# Cliente con el menor gasto en Grocery y su efecto sobre la forma en log
+id_min <- rownames(muestra)[which.min(muestra$Grocery)]
+print(datos_orig[id_min, ])
+sin_min <- muestra[rownames(muestra) != id_min, ]
+print(round(sapply(log(sin_min[vars_cuanti]), function(x)
+  c(g1 = asimetria(x), g2 = curtosis(x))), 2))
+
+# Histograma + densidad, diagrama de caja y escala logarítmica de una variable.
+# El eje vertical se fija con el máximo de barras y curvas para que nada se recorte.
+figura_univariante <- function(v) {
+  x <- muestra[[v]]
+  par(mfrow = c(1, 3), mar = c(4, 4, 2, 1), cex = 0.75)
+  h  <- hist(x / 1000, breaks = 25, plot = FALSE)
+  de <- density(x / 1000, from = 0)
+  plot(h, freq = FALSE, col = "grey85", border = "white", ylim = c(0, 1.05 * max(h$density, de$y)),
+       main = "Histograma y densidad", xlab = paste(v, "(miles de u.m.)"), ylab = "Densidad")
+  lines(de, col = "#1F77B4", lwd = 2)
+  abline(v = c(mean(x), median(x)) / 1000, col = c("#D62728", "darkgreen"), lty = 2, lwd = 1.5)
+  legend("topright", c("Media", "Mediana"), col = c("#D62728", "darkgreen"),
+         lty = 2, lwd = 1.5, bty = "n")
+  boxplot(x / 1000, horizontal = TRUE, col = "grey85", main = "Diagrama de caja",
+          xlab = paste(v, "(miles de u.m.)"), outcol = "#D62728")
+  points(mean(x) / 1000, 1, pch = 18, cex = 1.6, col = "#1F77B4")
+  lx  <- log10(x)
+  hl  <- hist(lx, breaks = 20, plot = FALSE)
+  dl  <- density(lx)
+  tope <- 1.1 * max(hl$density, dl$y, dnorm(mean(lx), mean(lx), sd(lx)))
+  plot(hl, freq = FALSE, col = "grey85", border = "white", ylim = c(0, tope),
+       main = "Escala logarítmica", xlab = bquote(log[10]~.(v)), ylab = "Densidad")
+  lines(dl, col = "#1F77B4", lwd = 2)
+  curve(dnorm(x, mean(lx), sd(lx)), add = TRUE, col = "grey30", lty = 3, lwd = 1.5)
+  legend("topleft", c("Densidad", "Normal"), col = c("#1F77B4", "grey30"),
+         lty = c(1, 3), lwd = c(2, 1.5), bty = "n")
+}
+
+# Mediana de log10(Grocery) por canal: localiza las dos jorobas del panel logarítmico
+print(round(tapply(log10(muestra$Grocery), muestra$Channel, median), 2))
+
+guardar_y_mostrar("fig_b_grocery", function() figura_univariante("Grocery"),
+                  ancho = 7.5, alto = 2.4)
+guardar_y_mostrar("fig_b_detergents", function() figura_univariante("Detergents_Paper"),
+                  ancho = 7.5, alto = 2.4)
+```
+
+## c) Bivariante cualitativa-cuantitativa
+
+Razón de correlación $\eta^2 = \sum_g n_g (\bar x_g - \bar x)^2 / \sum_i (x_i - \bar x)^2$: parte de la variabilidad total que se debe a las diferencias entre las medias de los grupos.
+
+```{r bivariante-grupos}
+por_grupo <- function(x, g) {
+  t(sapply(split(x, g), function(z)
+    c(n = length(z), Media = mean(z), Mediana = median(z),
+      DT = sd(z), RIC = IQR(z), CV = sd(z) / mean(z))))
+}
+eta2 <- function(x, g) {
+  medias <- tapply(x, g, mean); ng <- tapply(x, g, length)
+  sum(ng * (medias - mean(x))^2) / sum((x - mean(x))^2)
+}
+
+for (v in vars_cuanti) for (g in c("Channel", "Region")) {
+  cat("\n==", v, "según", g, "==\n")
+  print(round(por_grupo(muestra[[v]], muestra[[g]]), 2))
+  cat("eta^2 =", round(eta2(muestra[[v]], muestra[[g]]), 3),
+      "| eta^2 (log) =", round(eta2(log(muestra[[v]]), muestra[[g]]), 3), "\n")
+}
+
+# Cociente de medianas Retail / Horeca
+print(round(sapply(vars_cuanti, function(v) {
+  m <- tapply(muestra[[v]], muestra$Channel, median); m[["Retail"]] / m[["Horeca"]]
+}), 2))
+
+guardar_y_mostrar("fig_c_boxplots", function() {
+  par(mfrow = c(1, 4), mar = c(2.5, 4.2, 3, 0.4), mgp = c(3, 0.6, 0), cex = 0.7)
+  titulos <- c(Channel = "canal", Region = "región")
+  for (v in vars_cuanti) for (g in c("Channel", "Region")) {
+    colores <- if (g == "Channel") col_canal else col_region
+    boxplot(muestra[[v]] ~ muestra[[g]], log = "y", col = adjustcolor(colores, 0.35),
+            border = colores, outline = FALSE, xaxt = "n", yaxt = "n",
+            main = paste0(v, "\npor ", titulos[g]), cex.main = 1,
+            xlab = "", ylab = if (g == "Channel") "u.m. (escala log)" else "",
+            ylim = range(muestra[[v]]))
+    axis(1, at = seq_along(levels(muestra[[g]])), labels = levels(muestra[[g]]),
+         gap.axis = -1, cex.axis = 0.9)
+    eje_log(2, muestra[[v]], cex.axis = 0.85)
+    k <- as.integer(muestra[[g]])
+    points(jitter(k, 0.6), muestra[[v]], pch = 16, cex = 0.45,
+           col = adjustcolor(colores[k], 0.6))
+    points(seq_along(levels(muestra[[g]])), tapply(muestra[[v]], muestra[[g]], mean),
+           pch = 23, bg = "white", cex = 1.3)
+  }
+}, ancho = 8, alto = 2.7)
+```
+
+## d) Asociación entre las dos cuantitativas
+
+```{r asociacion}
+x <- muestra$Grocery
+y <- muestra$Detergents_Paper
+
+print(round(c(Pearson = cor(x, y), Spearman = cor(x, y, method = "spearman"),
+              Pearson_log = cor(log(x), log(y))), 3))
+
+# Correlaciones dentro de cada canal
+print(round(sapply(split(muestra, muestra$Channel), function(d)
+  c(n = nrow(d), Pearson = cor(d$Grocery, d$Detergents_Paper),
+    Spearman = cor(d$Grocery, d$Detergents_Paper, method = "spearman"))), 3))
+
+# Sensibilidad de Pearson: sin los 5 clientes con más gasto en Grocery
+top5 <- order(x, decreasing = TRUE)[1:5]
+cat("Pearson sin los 5 mayores:", round(cor(x[-top5], y[-top5]), 3), "\n")
+
+# Proporción Y/X por canal
+print(round(tapply(y / x, muestra$Channel, median), 2))
+
+guardar_y_mostrar("fig_d_dispersion", function() {
+  par(mfrow = c(1, 2), mar = c(4, 4, 2, 1), cex = 0.75)
+  colores <- adjustcolor(col_canal[as.integer(muestra$Channel)], 0.7)
+  plot(x / 1000, y / 1000, pch = 16, col = colores, main = "Escala original",
+       xlab = "Grocery (miles de u.m.)", ylab = "Detergents_Paper (miles de u.m.)")
+  abline(lm(I(y / 1000) ~ I(x / 1000)), lwd = 2)
+  lines(lowess(x / 1000, y / 1000), col = "grey40", lty = 2, lwd = 2)
+  legend("topleft", c("Horeca", "Retail", "Recta MCO", "LOWESS"),
+         col = c(col_canal, "black", "grey40"), pch = c(16, 16, NA, NA),
+         lty = c(NA, NA, 1, 2), lwd = 2, bty = "n")
+  plot(x, y, log = "xy", pch = 16, col = colores, main = "Escala log-log",
+       xaxt = "n", yaxt = "n",
+       xlab = "Grocery (u.m., escala log)", ylab = "Detergents_Paper (u.m., escala log)")
+  eje_log(1, x); eje_log(2, y, cex.axis = 0.85)
+  m_log <- lm(log(y) ~ log(x))
+  xs <- exp(seq(log(min(x)), log(max(x)), length.out = 100))
+  lines(xs, exp(coef(m_log)[1]) * xs^coef(m_log)[2], lwd = 2)
+}, ancho = 7.5, alto = 2.8)
+```
+
+## e) Regresión lineal simple
+
+Modelo 1: $Y = \beta_0 + \beta_1 X + \varepsilon$. Modelo 2 (log-log): $\ln Y = \gamma_0 + \gamma_1 \ln X + \varepsilon$, donde $\gamma_1$ es una elasticidad.
+
+```{r regresion}
+modelo1 <- lm(Detergents_Paper ~ Grocery, data = muestra)
+modelo2 <- lm(log(Detergents_Paper) ~ log(Grocery), data = muestra)
+summary(modelo1)
+summary(modelo2)
+
+cat("M1: aumento de Y por cada 1000 u.m. de X:", round(1000 * coef(modelo1)[2], 1), "\n")
+cat("M2: aumento (%) de Y si X se duplica:", round(100 * (2^coef(modelo2)[2] - 1), 1), "\n")
+
+# R^2 del modelo 2 en escala original: exp(ajustado) subestima la media de Y,
+# así que se corrige con el factor de Duan (media de exp(residuos))
+pred_ingenua <- exp(fitted(modelo2))
+duan <- mean(exp(residuals(modelo2)))
+r2_orig <- function(pred) 1 - sum((y - pred)^2) / sum((y - mean(y))^2)
+print(round(c(media_y = mean(y), media_exp_ajustado = mean(pred_ingenua)), 0))
+print(round(c(factor_Duan = duan, R2_sin_corregir = r2_orig(pred_ingenua),
+              R2_Duan = r2_orig(duan * pred_ingenua)), 3))
+
+# Elasticidad dentro de cada canal y controlando por canal
+print(round(sapply(split(muestra, muestra$Channel), function(d)
+  coef(lm(log(Detergents_Paper) ~ log(Grocery), data = d))[[2]]), 3))
+print(round(coef(lm(log(Detergents_Paper) ~ log(Grocery) + Channel, data = muestra)), 3))
+
+# Observaciones influyentes (distancia de Cook > 4/n)
+for (m in list(M1 = modelo1, M2 = modelo2)) {
+  cook <- cooks.distance(m)
+  cat("Cook > 4/n:", sum(cook > 4 / nrow(muestra)),
+      "| máxima:", round(max(cook), 2), "(cliente", names(which.max(cook)), ")",
+      "| palanca máxima:", round(max(hatvalues(m)), 2),
+      "(cliente", names(which.max(hatvalues(m))), ")\n")
+}
+
+# Modelo 1 sin las observaciones influyentes
+infl1 <- cooks.distance(modelo1) > 4 / nrow(muestra)
+m1_sin <- lm(Detergents_Paper ~ Grocery, data = muestra[!infl1, ])
+print(round(c(coef(m1_sin), R2 = summary(m1_sin)$r.squared), 3))
+
+# Modelo 2 sin su observación más influyente
+id2 <- names(which.max(cooks.distance(modelo2)))
+print(datos_orig[id2, ])
+m2_sin <- update(modelo2, data = muestra[rownames(muestra) != id2, ])
+print(round(c(coef(m2_sin), R2 = summary(m2_sin)$r.squared), 3))
+
+# Modelo 2 sin todas sus observaciones influyentes (mismo criterio que en el modelo 1)
+infl2 <- cooks.distance(modelo2) > 4 / nrow(muestra)
+m2_sin_todas <- lm(log(Detergents_Paper) ~ log(Grocery), data = muestra[!infl2, ])
+print(round(c(coef(m2_sin_todas), R2 = summary(m2_sin_todas)$r.squared), 3))
+
+# Forma de los residuos estandarizados del modelo 2
+print(round(c(g1 = asimetria(rstandard(modelo2)), g2 = curtosis(rstandard(modelo2))), 2))
+
+# Diagnóstico: residuos frente a ajustados y Q-Q normal de los dos modelos
+guardar_y_mostrar("fig_e_residuos", function() {
+  par(mfrow = c(1, 4), mar = c(4, 4, 2.5, 0.8), cex = 0.62, cex.main = 1)
+  modelos <- list(M1 = modelo1, M2 = modelo2)
+  for (nom in names(modelos)) {
+    m  <- modelos[[nom]]
+    rs <- rstandard(m)
+    ext <- order(abs(rs), decreasing = TRUE)[1:3]     # tres más extremos
+    lw  <- lowess(fitted(m), rs)
+    plot(fitted(m), rs, pch = 16, cex = 0.6, col = adjustcolor("grey20", 0.6),
+         ylim = range(rs, lw$y),                       # que la LOWESS no se salga
+         main = paste0(nom, ": residuos vs. ajustados"),
+         xlab = "Valores ajustados", ylab = "Residuos estandarizados")
+    abline(h = 0, lty = 3)
+    lines(lw, col = "#D62728", lwd = 1.5)
+    text(fitted(m)[ext], rs[ext], names(rs)[ext], pos = 4, cex = 0.8)
+    qq <- qqnorm(rs, pch = 16, cex = 0.6, col = adjustcolor("grey20", 0.6),
+                 main = paste0(nom, ": Q-Q normal"),
+                 xlab = "Cuantiles teóricos N(0,1)", ylab = "Residuos estandarizados")
+    qqline(rs, lty = 2)
+    text(qq$x[ext], qq$y[ext], names(rs)[ext], pos = 4, cex = 0.8)
+  }
+}, ancho = 8, alto = 2.4)
+```
+
+## f) Discusión
+
+Las conclusiones están en la memoria. Se apoyan en los resultados anteriores: efecto del canal ($\eta^2$), correlaciones globales y por canal, atípicos, observaciones influyentes y comparación de los dos modelos.
+
+```{r info-sesion}
+sessionInfo()
+```

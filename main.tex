@@ -18,6 +18,18 @@
 \usepackage{tikz}
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[inline]{enumitem}
+\usepackage{fancyvrb}
+\usepackage[font=small, labelfont=bf]{caption}
+
+% --- Colocación de figuras y tablas (evita páginas casi vacías) ---
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
 \usepackage[hypertexnames=false, colorlinks=true, linkcolor=urjcdark, urlcolor=urjcred, citecolor=urjcred]{hyperref}
 
 % --- Paleta institucional URJC ---
@@ -62,5 +74,6 @@
 \input{chapters/estadistica_descriptiva}
 \input{chapters/inferencia_estadistica}
 \input{chapters/bibliografia}
+\input{chapters/apendices}
 
 \end{document}

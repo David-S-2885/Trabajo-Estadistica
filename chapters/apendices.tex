@@ -1,0 +1,36 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% APÉNDICES (no cuentan para el límite de 12 páginas)
+% ==============================================================================
+\clearpage
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+
+\section{Material complementario del Ejercicio 3}
+\label{app:ej3}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{assets/imagenes/ej3/fig_a_fde.pdf}
+    \caption{Funciones de distribución empíricas del fichero completo ($N=440$, línea
+    continua) y de la muestra ($n=220$, línea discontinua). Eje horizontal
+    en escala logarítmica.}
+    \label{fig:ej3-fde}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej3/fig_b_detergents.pdf}
+    \caption{\texttt{Detergents\_Paper}: histograma y densidad, diagrama de caja (rombo:
+    media) y distribución de $\log_{10}$\texttt{Detergents\_Paper} con la normal ajustada.}
+    \label{fig:ej3-univ-det}
+\end{figure}
+
+\subsection*{Salida de R del Ejercicio 3}
+Salida obtenida al ejecutar \texttt{codigo-R/ejercicio\_3\_wholesale.Rmd} con
+R~4.6.2. Los números que aparecen en la Sección~\ref{sec:descriptiva} proceden de esta
+salida.
+
+{\singlespacing
+\VerbatimInput[fontsize=\scriptsize, frame=single, framesep=2mm]{assets/salidas/ej3_salida_R.txt}
+}

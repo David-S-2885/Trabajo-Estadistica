@@ -1,3 +1,221 @@
+% !TEX root = ../main.tex
 \section{Estadística descriptiva: análisis de datos reales}
+\label{sec:descriptiva}
 
-El conjunto de datos utilizado para este análisis es \textit{Wholesale customers} (Cardoso, 2013).
+Usamos el conjunto \textit{Wholesale customers} (Cardoso, 2013) del repositorio UCI: el
+gasto anual en unidades monetarias (u.m.) de $N=440$ clientes de un distribuidor mayorista
+portugués. Las variables cuantitativas son \texttt{Grocery} (alimentación envasada, $X$) y
+\texttt{Detergents\_Paper} (droguería y papel, $Y$), con 430 y 417 valores distintos y
+ningún valor repetido en más del 0,5\,\% de los casos. Las cualitativas son \texttt{Region}
+(Lisboa 77, Oporto 47, Otras 316) y \texttt{Channel} (Horeca 298, Retail 142). No hay
+valores ausentes ni filas duplicadas, así que no se elimina ninguna observación, solo las
+columnas que no usamos. El código es \texttt{ejercicio\_3\_wholesale.Rmd} y su salida está
+en el Apéndice~\ref{app:ej3}.
+
+% ------------------------------------------------------------------------------
+\subsection{(a) Muestreo y representatividad}
+
+La unidad estadística es el cliente y la población de referencia, los 440 clientes de la
+cartera. Extraemos una muestra estratificada por canal con afijación proporcional
+de $n=220$ ($f=1/2$): un m.a.s.\ sin reposición de 149 clientes Horeca y otro de 71 Retail. Estratificamos por canal porque es lo que más condiciona el
+gasto y así se gana precisión.
+
+El cociente
+$\operatorname{Var}(\bar y_{st})/\operatorname{Var}(\bar y_{mas})\approx\sum_hW_hS_h^2/S^2$ vale 0,63 y 0,60. Teniendo en cuenta la corrección
+por población finita, equivale a un m.a.s.\ sin reposición de unos 270 clientes en lugar
+de 220. No estratificamos por región para que su reparto en la muestra sea
+aleatorio.
+Tomamos 220 y no 150 para tener más clientes de Oporto.
+
+El reparto por canal coincide con el del fichero (67,7\,\% Horeca). Por región queda
+13,2/9,5/77,3\,\% (Lisboa/Oporto/Otras) frente a 17,5/10,7/71,8\,\%: Lisboa sale algo
+infrarrepresentada por azar. En las cuantitativas, las medias de la muestra difieren un
+$-2{,}5$\,\% y $-3{,}4$\,\% de las del fichero, las medianas un $0{,}6$\,\% y $-5{,}6$\,\%,
+y la máxima distancia entre las funciones de distribución empíricas es $D=0{,}025$
+(Figura~\ref{fig:ej3-fde}).
+
+% ------------------------------------------------------------------------------
+\subsection{(b) Análisis univariante cuantitativo}
+
+Usamos la asimetría $g_1=m_3/m_2^{3/2}$ y la curtosis en exceso $g_2=m_4/m_2^2-3$, con
+$m_k=\frac1n\sum_i(x_i-\bar x)^k$.
+
+\begin{table}[htbp]
+    \centering\footnotesize
+    \caption{Medidas de posición, dispersión y forma en la muestra ($n=220$), en u.m.}
+    \label{tab:univariante}
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabular}{lrrrrrrrrrrr}
+        \toprule
+        & Media & Mediana & $P_{10}$ & $P_{25}$ & $P_{75}$ & $P_{90}$ & DT & RIC & CV & $g_1$ & $g_2$ \\
+        \midrule
+        \texttt{Grocery} & 7756 & 4786 & 1430 & 2153 & 9787 & 16\,847 & 9822 & 7635 & 1,27 & 4,55 & 30,74 \\
+        \texttt{Det.\_Paper} & 2785 & 771 & 92 & 274 & 3846 & 6905 & 5005 & 3573 & 1,80 & 4,44 & 26,48 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej3/fig_b_grocery.pdf}
+    \caption{\texttt{Grocery}: histograma y densidad, diagrama de caja y
+    distribución de $\log_{10}$\texttt{Grocery} con la normal ajustada. La figura
+    equivalente de \texttt{Detergents\_Paper} está en el Apéndice~\ref{app:ej3}.}
+    \label{fig:ej3-univariante}
+\end{figure}
+
+\texttt{Grocery} es muy asimétrica a la derecha y leptocúrtica (Tabla~\ref{tab:univariante},
+Figura~\ref{fig:ej3-univariante}). La media supera a la mediana en un 62\,\% y el máximo
+llega a 92\,780~u.m., así que la DT está inflada por la cola. Si los datos fueran normales, el RIC
+daría $\hat\sigma=\mathrm{RIC}/1{,}349=5659$, muy por debajo de 9822. Por eso el cliente
+típico se describe mejor con la mediana y el RIC, pues la mitad central gasta entre 2153 y 9787~u.m. El diagrama de caja también marca 12 atípicos. En logaritmos destaca el cliente~76. Incluyéndole obtenemos $g_1=-1{,}25$ y $g_2=6{,}60$, y sin él $g_1=-0{,}19$ y $g_2=0{,}15$, una forma casi
+simétrica. Aun así, la densidad en logaritmos tiene dos jorobas, en torno a $10^{3{,}4}$ y
+$10^{4{,}1}$, que son las medianas de Horeca y Retail. Más que una única lognormal, es la
+mezcla de los dos canales que se analiza en~(c). 
+
+\texttt{Detergents\_Paper}
+(Figura~\ref{fig:ej3-univ-det}) sigue el mismo patrón aún más marcado: la media es 3,6
+veces la mediana, $\mathrm{CV}=1{,}80$ y hay 12 atípicos. En logaritmos $g_1=-0{,}23$ y
+$g_2=-0{,}26$.
+
+La mezcla de canales es aquí claramente bimodal, y
+la curtosis negativa refleja precisamente esas dos modas.
+
+% ------------------------------------------------------------------------------
+\subsection{(c) Análisis bivariante cualitativo--cuantitativo}
+
+La Tabla~\ref{tab:grupos} y la Figura~\ref{fig:ej3-boxplots} comparan ambas variables por
+grupos. Como resumen usamos la razón de correlación
+$\eta^2=\sum_g n_g(\bar x_g-\bar x)^2/\sum_i(x_i-\bar x)^2$, la parte de la variabilidad
+explicada por las diferencias entre medias de grupo.
+
+\begin{table}[htbp]
+    \centering\footnotesize
+    \caption{Descriptivos por grupo (u.m.) y $\eta^2$ en escala original y logarítmica.}
+    \label{tab:grupos}
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{llr rrrrr rrrrr}
+        \toprule
+        & & & \multicolumn{5}{c}{\texttt{Grocery}} & \multicolumn{5}{c}{\texttt{Detergents\_Paper}} \\
+        \cmidrule(lr){4-8}\cmidrule(lr){9-13}
+        & Grupo & $n_g$ & Media & Mediana & DT & RIC & CV & Media & Mediana & DT & RIC & CV \\
+        \midrule
+        \multirow{3}{*}{Canal} & Horeca & 149 & 4025 & 2707 & 3718 & 3257 & 0,92 & 727 & 397 & 1014 & 636 & 1,39 \\
+                               & Retail & 71 & 15\,586 & 12\,121 & 13\,445 & 8496 & 0,86 & 7104 & 4973 & 6947 & 4115 & 0,98 \\
+        & \multicolumn{2}{r}{$\eta^2$ (orig./log)} & \multicolumn{5}{c}{0,304 / 0,389} & \multicolumn{5}{c}{0,356 / 0,548} \\
+        \midrule
+        \multirow{4}{*}{Región} & Lisboa & 29 & 4869 & 2576 & 5184 & 4061 & 1,06 & 1745 & 562 & 2882 & 634 & 1,65 \\
+                                & Oporto & 21 & 11\,579 & 7021 & 14\,293 & 8826 & 1,23 & 5078 & 1679 & 8572 & 5849 & 1,69 \\
+                                & Otras & 170 & 7776 & 4980 & 9651 & 7621 & 1,24 & 2679 & 816 & 4641 & 3546 & 1,73 \\
+        & \multicolumn{2}{r}{$\eta^2$ (orig./log)} & \multicolumn{5}{c}{0,026 / 0,031} & \multicolumn{5}{c}{0,026 / 0,014} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej3/fig_c_boxplots.pdf}
+    \caption{Diagramas de caja por canal y región (eje logarítmico). Puntos: clientes;
+    rombo: media del grupo.}
+    \label{fig:ej3-boxplots}
+\end{figure}
+
+El canal separa claramente a los clientes: la mediana de Retail es 4,5 veces la de Horeca
+en \texttt{Grocery} y 12,5 veces en \texttt{Detergents\_Paper}, las cajas casi no se
+solapan y el canal explica el 30\,\% y el 36\,\% de la variabilidad (39\,\% y 55\,\% en
+logaritmos). La dispersión crece con el nivel: la DT de Retail es 3,6 y 6,9 veces la de
+Horeca. En \texttt{Grocery} el CV es parecido en los dos canales (0,92 y 0,86), así que
+las diferencias son proporcionales; en \texttt{Detergents\_Paper} la DT crece algo menos
+que la media (CV de 1,39 en Horeca frente a 0,98 en Retail), porque muchos clientes Horeca
+apenas compran droguería y unos pocos compran bastante. En ambos casos la escala
+logarítmica es la más adecuada, y las varianzas distintas por canal se tendrán en cuenta
+en la prueba~$t$ del ejercicio~4. La región apenas influye ($\eta^2\le0{,}03$),
+Oporto tiene las medianas más altas pero las cajas se solapan casi por completo y sus
+medias dependen de unos pocos clientes grandes en un grupo de solo 21.
+
+% ------------------------------------------------------------------------------
+\subsection{(d) Análisis de asociación cuantitativa}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{assets/imagenes/ej3/fig_d_dispersion.pdf}
+    \caption{\texttt{Detergents\_Paper} frente a \texttt{Grocery} por canal, en escala
+    original (MCO y LOWESS) y log--log (MCO).}
+    \label{fig:ej3-dispersion}
+\end{figure}
+
+La relación es positiva y fuerte (Figura~\ref{fig:ej3-dispersion}): $r_P=0{,}937$ y
+$r_S=0{,}793$. En escala original la nube tiene forma de embudo y unos pocos clientes
+Retail muy grandes elevan el coeficiente de Pearson, sin los cinco mayores valores de
+\texttt{Grocery} baja a 0,837. Spearman, al usar rangos, no depende de esos extremos, y
+coincide casi con el Pearson de los logaritmos (0,798). Por canales, Pearson vale 0,545 en
+Horeca y 0,954 en Retail, y Spearman 0,508 y 0,867, así que la asociación dentro de Horeca es
+moderada con cualquiera de los dos coeficientes, y parte de la asociación global se debe
+a mezclar dos grupos. Retail gasta más en ambas familias y, en proporción, mucho más en droguería, la
+mediana de $Y/X$ es 0,42 frente a 0,14 en Horeca.
+
+% ------------------------------------------------------------------------------
+\subsection{(e) Regresión lineal simple}
+
+La nube sigue una tendencia lineal, aunque con dispersión creciente. Ajustamos por MCO el
+modelo~1, $Y=\beta_0+\beta_1X+\varepsilon$:
+\[
+\widehat{Y}=-917{,}2+0{,}477\,X,\qquad R^2=0{,}877,\qquad\hat\sigma=1757~\text{u.m.}
+\]
+Cada 1000~u.m.\ más en alimentación envasada se asocian a unas 477~u.m.\ más de gasto medio
+en droguería, y la recta de regresión explica el 87,7\,\% de la varianza de $Y$. La
+ordenada en el origen $\hat\beta_0=-917{,}2$
+no tiene sentido práctico, porque sería un gasto negativo. Los residuos (Figura~\ref{fig:ej3-residuos})
+muestran heterocedasticidad, es decir forma de embudo, colas mucho más pesadas que la normal en el
+gráfico Q-Q y clientes muy influyentes, como el 334 (distancia de Cook 1,94). La LOWESS,
+además, sube en los ajustados altos, donde solo hay unos pocos clientes Retail, así que en
+ese tramo la recta tampoco describe bien la tendencia. Sin los 16
+clientes con distancia de Cook mayor que $4/n$, la pendiente pasa a 0,439 y $R^2$ a 0,815.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej3/fig_e_residuos.pdf}
+    \caption{Residuos estandarizados frente a ajustados (con LOWESS) y gráfico Q-Q normal
+    de los modelos~1 (M1) y~2 (M2).}
+    \label{fig:ej3-residuos}
+\end{figure}
+
+Como las diferencias son proporcionales, ajustamos también el modelo~2 en escala log--log:
+\[
+\widehat{\ln Y}=-3{,}177+1{,}179\,\ln X,\qquad R^2_{\log}=0{,}638 .
+\]
+La pendiente es una elasticidad: un 1\,\% más de \texttt{Grocery} se asocia a un 1,18\,\%
+más en la mediana de \texttt{Detergents\_Paper}. Que sea mayor que 1 se debe sobre todo a la mezcla de canales: los clientes con
+más \texttt{Grocery} son sobre todo Retail, que gastan proporcionalmente más en droguería.
+Dentro de cada canal la elasticidad es 0,76 en Horeca y 1,14 en Retail, y al añadir
+\texttt{Channel} como variable explicativa baja a 0,81, así que no puede concluirse que el
+peso de la droguería crezca con el tamaño del cliente dentro de un mismo canal.
+
+Los dos $R^2$ no son comparables por estar en escalas distintas. Para pasar a la escala
+original no basta con $e^{\widehat{\ln Y}}$, que subestima la media (1788 frente a
+2785~u.m.); hay que multiplicarlo por el factor de Duan, $\frac1n\sum_i e^{e_i}=1{,}52$. Con
+esa corrección, $1-\mathrm{SCE}/\mathrm{SCT}=0{,}874$, casi igual que en el modelo~1. Sus residuos tienen una dispersión mucho más estable, aunque con
+asimetría negativa ($g_1=-1{,}02$) por clientes Horeca que casi no compran droguería. 
+El cliente más influyente es el~76, con Cook 1,22. Sin él la pendiente es
+1,27, y sin los 11 clientes con Cook mayor que $4/n$
+sube a 1,41 con $R^2_{\log}=0{,}771$. La elasticidad depende, por tanto, de los pocos
+clientes Horeca con un gasto en droguería casi nulo. El modelo~2 cumple mejor los
+supuestos, aunque la diferencia entre canales sugiere añadir \texttt{Channel} como
+variable explicativa.
+
+% ------------------------------------------------------------------------------
+\subsection{(f) Discusión y limitaciones}
+
+Ambos gastos son muy asimétricos y en logaritmos se vuelven casi simétricos, aunque con
+dos modas que corresponden a los canales, por lo que conviene resumirlos con mediana y RIC,
+trabajar en logaritmos y separar por canal. El canal es el factor que más
+diferencia a los clientes, Retail gasta entre 4 y 13 veces más en mediana y la región
+apenas aporta. \texttt{Grocery} y \texttt{Detergents\_Paper} tienen una relación creciente,
+fuerte con $r_S=0{,}79$ y lineal en log--log. La elasticidad global es de 1,18, y baja a 0,81 al
+controlar por canal.
+
+La principal limitación es el sesgo de selección. Los datos son la cartera de un solo
+distribuidor, y un gasto bajo puede deberse a que el cliente compra en otro sitio. Sobre la fiabilidad de los datos, los
+atípicos son clientes reales y por lo tanto los conservamos. El único dudoso sería el~76, es por ello que hemos medido su
+efecto. La correlación no implica causalidad, el tamaño y canal influyen en ambos gastos. Y finalmente
+Oporto es un grupo pequeño y el modelo~1 incumple homocedasticidad y normalidad.
