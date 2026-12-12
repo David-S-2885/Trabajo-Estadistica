@@ -1,98 +1,187 @@
 % !TEX root = ../main.tex
-\section{Cadenas de Markov: convergencia sin independencia}
+\section[Cadenas de Markov: convergencia sin independencia]{\raggedright Cadenas de Markov: convergencia sin independencia}
 \label{sec:markov}
 
-\subsection{Ejercicio 1: modelización y simulación en R}
+\subsection{Ejercicio 1. Análisis del texto y simulaciones}
 
-\paragraph{(a) Carga del texto y referencia.}
-Se selecciona el artículo científico del ámbito de la Ciencia de Datos de Delahoz-Domínguez e Hijón-Neira (2025), publicado en \textit{Electronics} por personal docente e investigador de la URJC (referencia completa y URL en la Bibliografía). El texto completo (16 páginas) se importa directamente en R de forma autocontenida desde el repositorio BURJC Digital mediante \texttt{pdftools::pdf\_text()}, concatenando las páginas y normalizando los saltos de línea y espacios consecutivos en un único espacio. La salida íntegra de R se recoge en el Apéndice~\ref{app:ej12}.
+\paragraph{(a) Carga del texto.}
+Hemos elegido el artículo de Delahoz-Domínguez e Hijón-Neira (2025),
+\textit{SAIL-Y: A socioeconomic and gender-aware career recommender system},
+publicado en \textit{Electronics, 14}(20), 4121. Su referencia completa y el enlace
+están en la bibliografía. Para trabajar con este texto leemos las 16 páginas del
+PDF desde BURJC-Digital y las unimos. Después sustituimos los saltos de línea y
+los espacios seguidos por un solo espacio (de la forma pedida en el aula virtual). Así obtenemos un texto de 53\,829
+caracteres, como podemos comprobar en la captura de RStudio de la
+Figura~\ref{fig:ej12-carga-R} del apéndice. El texto incluye las referencias y
+los encabezados del PDF, aunque algunas letras dentro de imágenes pueden quedar
+fuera de la extracción.
 
-\paragraph{(b) Clasificación de caracteres y descriptiva.}
-El texto normalizado contiene $n = 53\,829$ caracteres, clasificados en tres categorías excluyentes tras convertir a minúsculas: \textit{Vocales} (incluyendo acentuadas y diéresis), \textit{Consonantes} (resto de caracteres alfabéticos \texttt{\textbackslash p\{L\}}) y \textit{Otros} (espacios, dígitos y signos de puntuación). Sus frecuencias se recogen en la Tabla~\ref{tab:ej1_frec_trans} (izquierda) y la Figura~\ref{fig:ej1_resumen}(a): predominan las consonantes (48,08\%), seguidas de vocales (30,06\%) y otros caracteres (21,87\%).
-
-\paragraph{(c) Estimación por máxima verosimilitud (multinomial).}
-Modelizando los recuentos observados $(x_V, x_C, x_O)$ con $x_V + x_C + x_O = n$ como una muestra de una distribución $\operatorname{Multinomial}(n;\, p_V, p_C, p_O)$ sujeta a $p_V + p_C + p_O = 1$, la log-verosimilitud es
-\[
-\ell(p_V, p_C, p_O) = \ln\frac{n!}{x_V!\,x_C!\,x_O!} + x_V \ln p_V + x_C \ln p_C + x_O \ln p_O.
-\]
-Introduciendo un multiplicador de Lagrange $\mathcal{L}(p_V, p_C, p_O, \lambda) = \ell(p_V, p_C, p_O) - \lambda(p_V + p_C + p_O - 1)$ e igualando a cero las derivadas parciales, se obtiene $\partial\mathcal{L}/\partial p_i = x_i/p_i - \lambda = 0 \Rightarrow p_i = x_i/\lambda$ ($i \in \{V, C, O\}$). Imponiendo $\sum_i p_i = 1$ resulta $\lambda = \sum_i x_i = n$, de modo que los estimadores de máxima verosimilitud (máximo global único por concavidad estricta de $\ln$) coinciden con las frecuencias relativas muestrales:
-\[
-\widehat{p}_V = \frac{x_V}{n} = 0{,}3006, \qquad \widehat{p}_C = \frac{x_C}{n} = 0{,}4808, \qquad \widehat{p}_O = \frac{x_O}{n} = 0{,}2187.
-\]
-La Figura~\ref{fig:ej1_resumen}(b) representa la superficie de log-verosimilitud relativa $\ell(p_V, p_C, 1 - p_V - p_C) - \ell(\widehat{p})$ cerca del máximo global $(\widehat{p}_V, \widehat{p}_C) = (0{,}3006,\, 0{,}4808)$.
+\paragraph{(b) Clasificación y descriptiva.}
+Para contar los caracteres primero pasamos las letras a minúsculas y después
+clasificamos los caracteres en vocales, incluyendo las acentuadas, consonantes y otros.
+En esta última categoría tenemos los espacios, los números y los signos.
+La frecuencia absoluta indica cuántos caracteres hay de cada categoría y la
+relativa se obtiene dividiendo ese número entre el total. Como podemos ver
+en la Tabla~\ref{tab:ej12-frecuencias}, las consonantes son las más frecuentes,
+seguidas de las vocales y luego otros (también podemos compararlas en el gráfico
+de barras de la Figura~\ref{fig:ej12-frecuencias} del apéndice).
 
 \begin{table}[htbp]
-    \centering\footnotesize
-    \caption{Izquierda: distribución empírica y EMV multinomial ($n = 53\,829$). Derecha: matriz de probabilidades de transición $P = (p_{ij})$ estimada sobre pares consecutivos $(c_t, c_{t+1})$.}
-    \label{tab:ej1_frec_trans}
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{@{}lrr@{}}
+    \centering
+    \caption{Frecuencias de los caracteres del texto limpio.}
+    \label{tab:ej12-frecuencias}
+    \begin{tabular}{lrr}
         \toprule
-        Categoría & $x_i$ & $\widehat{p}_i$ \\
+        Categoría & Frecuencia absoluta & Frecuencia relativa \\
         \midrule
-        Vocales     & $16\,179$ & $0{,}3006$ \\
-        Consonantes & $25\,879$ & $0{,}4808$ \\
-        Otros       & $11\,771$ & $0{,}2187$ \\
-        \midrule
-        Total       & $53\,829$ & $1{,}0000$ \\
-        \bottomrule
-    \end{tabular}
-    \hspace{1.2em}
-    \begin{tabular}{@{}lccc@{}}
-        \toprule
-        Origen $\backslash$ Destino & Vocales & Consonantes & Otros \\
-        \midrule
-        Vocales     & $0{,}1039$ & $0{,}7925$ & $0{,}1036$ \\
-        Consonantes & $0{,}4714$ & $0{,}3093$ & $0{,}2193$ \\
-        Otros       & $0{,}1952$ & $0{,}4293$ & $0{,}3755$ \\
-        \midrule
-        Estacionaria $\pi$ & $0{,}3005$ & $0{,}4808$ & $0{,}2187$ \\
+        Vocales & 16\,179 & 0,3006 \\
+        Consonantes & 25\,879 & 0,4808 \\
+        Otros & 11\,771 & 0,2187 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\textwidth]{assets/imagenes/ej1_2/ej1_descriptiva_mle_grafo.png}
-    \caption{(a) Frecuencias relativas de caracteres; (b) curvas de nivel de la log-verosimilitud relativa y máximo EMV; (c) grafo dirigido ponderado de la cadena de Markov estimada.}
-    \label{fig:ej1_resumen}
-\end{figure}
+\paragraph{(c) Estimación por máxima verosimilitud.}
+En el apartado anterior obtuvimos los recuentos $x_V=16\,179$,
+$x_C=25\,879$ y $x_O=11\,771$ con un total de $n=53\,829$ caracteres.
+Siguiendo el modelo multinomial, buscamos las probabilidades
+$p_V,p_C,p_O$ que hacen más verosímiles estos recuentos sabiendo que
+$p_V+p_C+p_O=1$. La verosimilitud y su logaritmo son
+\[
+L=\frac{n!}{x_V!x_C!x_O!}\,p_V^{x_V}p_C^{x_C}p_O^{x_O},
+\qquad
+\ell=K+x_V\log p_V+x_C\log p_C+x_O\log p_O,
+\]
+donde $K$ no depende de las probabilidades. Sustituimos
+$p_O=1-p_V-p_C$, derivamos respecto a $p_V$ y $p_C$ e igualamos a cero:
+\[
+\frac{x_V}{p_V}-\frac{x_O}{p_O}=0,
+\qquad
+\frac{x_C}{p_C}-\frac{x_O}{p_O}=0.
+\]
+Los tres cocientes $x_V/p_V$, $x_C/p_C$ y $x_O/p_O$ son iguales.
+Como las probabilidades suman uno ese valor común es $n$ y obtenemos
+\[
+\widehat p_V=\frac{x_V}{n}=0{,}3006,\quad
+\widehat p_C=\frac{x_C}{n}=0{,}4808,\quad
+\widehat p_O=\frac{x_O}{n}=0{,}2187.
+\]
+Estas son las probabilidades que hacen máxima la log-verosimilitud.
+En el código las calculo dividiendo el número de caracteres de cada
+categoría entre el total. Después pruebo otros valores para las
+probabilidades de vocales y consonantes y dibujo los resultados en la
+Figura~\ref{fig:ej12-verosimilitud} del apéndice.
 
-\paragraph{(d) Modelización del grafo y matriz de transición.}
-Analizando los $53\,828$ pares consecutivos $(c_t, c_{t+1})$ se estima $p_{ij} = \mathbb{P}(C_{t+1}=j \mid C_t=i)$ (Tabla~\ref{tab:ej1_frec_trans}, derecha; Figura~\ref{fig:ej1_resumen}(c)). Se aprecia una fuerte dependencia secuencial: tras una vocal aparece una consonante el 79,25\% de las veces (y otra vocal solo el 10,39\%), mientras que las consonantes alternan frecuentemente con vocales (47,14\%) y los caracteres de \textit{Otros} tienden a agruparse (37,55\% de permanencia, por números, puntuación y espacios). Al tener todas las entradas estrictamente positivas, la cadena es irreducible y aperiódica (ergódica), y su única distribución estacionaria $\pi = \pi P = (0{,}3005,\, 0{,}4808,\, 0{,}2187)$ coincide con las proporciones del artículo salvo un error de borde de $1{,}3 \times 10^{-5}$.
+Como podemos ver en la gráfica, el punto azul señala las probabilidades
+que hemos obtenido y alrededor aparecen valores más bajos. En el código
+he restado el valor del máximo a todos los resultados para que ese punto
+quede en cero. Las probabilidades obtenidas son las mismas que las frecuencias relativas de
+la Tabla~\ref{tab:ej12-frecuencias}.
+
+\paragraph{(d) Matriz y grafo de transición.}
+Para construir $P$ miramos qué categorías aparecen una detrás de otra.
+Contamos cuántas veces ocurre cada transición y dividimos entre el total de
+transiciones que salen de la misma categoría. En la matriz utilizamos el orden
+vocales, consonantes y otros tanto para las filas, que indican la categoría
+actual. De igual modo lo colocamos para las columnas que indican la siguiente categoría.
+\[
+P=\begin{pmatrix}
+0{,}1039 & 0{,}7925 & 0{,}1036\\
+0{,}4714 & 0{,}3093 & 0{,}2193\\
+0{,}1952 & 0{,}4293 & 0{,}3755
+\end{pmatrix}.
+\]
+Por ejemplo, en la fila de vocales vemos que la probabilidad estimada de que la
+siguiente categoría sea una consonante es 0,7925. Cada fila suma uno antes de
+redondear porque recoge todas las posibilidades para la categoría siguiente.
+En el grafo de la Figura~\ref{fig:ej12-modelo} del apéndice cada flecha representa una
+transición y su número indica la probabilidad. En la captura de la
+Figura~\ref{fig:ej12-transiciones-R} del apéndice podemos comprobar estos resultados.
 
 \paragraph{(e) Simulación estocástica.}
-Utilizando la matriz $P$ (con semilla fija \texttt{set.seed(2000)}), se generan $M = 30$ secuencias independientes para cada longitud $N \in \{100,\, 1\,000,\, 10\,000\}$. La Figura~\ref{fig:ej1_sim} muestra la evolución de las frecuencias relativas acumuladas de cada categoría y la Tabla~\ref{tab:ej2_resumen} (junto con la Figura~\ref{fig:ej2_medias} del Apéndice~\ref{app:ej12}) resume las medias y desviaciones típicas finales.
+Una vez que tenemos $P$ generamos 30 secuencias independientes para cada
+longitud $N=100$, $1000$ y $10\,000$. Fijamos la semilla en 2000 para poder
+repetir los resultados (para saber por dónde empezar a generar números aleatorios). La primera categoría se elige con las proporciones del
+artículo y las siguientes se van sorteando con la fila de $P$ que corresponde a
+la categoría anterior.
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.92\textwidth]{assets/imagenes/ej1_2/ej1_simulaciones.png}
-    \caption{Evolución de las frecuencias relativas acumuladas en $M = 30$ simulaciones independientes para $N \in \{100,\, 1\,000,\, 10\,000\}$. Línea roja discontinua: proporción observada en el artículo.}
-    \label{fig:ej1_sim}
-\end{figure}
+En cada secuencia calculamos cómo va cambiando la proporción de cada categoría
+a medida que generamos caracteres. Esto se puede ver en la
+Figura~\ref{fig:ej12-simulaciones}, donde hay una curva gris por simulación y
+una línea roja con la proporción del artículo. Al terminar, tenemos 30 frecuencias
+finales por categoría y longitud. Con esos valores calculamos la media y la
+desviación típica de la Tabla~\ref{tab:ej12-resumen}. Las gráficas y la captura
+de estos resultados están en las Figuras~\ref{fig:ej12-medias}
+y~\ref{fig:ej12-resumen-R} del apéndice.
 
 \begin{table}[htbp]
-    \centering\footnotesize
-    \caption{Media y desviación típica (entre paréntesis) de las frecuencias relativas finales tras $M = 30$ simulaciones frente a las proporciones del artículo original.}
-    \label{tab:ej2_resumen}
-    \setlength{\tabcolsep}{6pt}
-    \begin{tabular}{@{}lccc@{}}
+    \centering\small
+    \caption{Medias y desviaciones típicas (DT) de las 30 frecuencias finales.}
+    \label{tab:ej12-resumen}
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{rrrrrrr}
         \toprule
-        Referencia / Longitud & Vocales & Consonantes & Otros \\
+        & \multicolumn{3}{c}{Media} & \multicolumn{3}{c}{Desviación típica} \\
+        \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+        $N$ & Vocales & Consonantes & Otros & Vocales & Consonantes & Otros \\
         \midrule
-        Texto original ($\widehat{p}$) & $0{,}3006$ & $0{,}4808$ & $0{,}2187$ \\
-        $N = 100$                      & $0{,}3073$ ($0{,}0368$) & $0{,}4673$ ($0{,}0328$) & $0{,}2253$ ($0{,}0536$) \\
-        $N = 1\,000$                   & $0{,}3046$ ($0{,}0129$) & $0{,}4770$ ($0{,}0131$) & $0{,}2184$ ($0{,}0191$) \\
-        $N = 10\,000$                  & $0{,}3017$ ($0{,}0043$) & $0{,}4812$ ($0{,}0037$) & $0{,}2171$ ($0{,}0052$) \\
+        100 & 0,3073 & 0,4673 & 0,2253 & 0,0368 & 0,0328 & 0,0536 \\
+        1000 & 0,3046 & 0,4770 & 0,2184 & 0,0129 & 0,0131 & 0,0191 \\
+        10\,000 & 0,3017 & 0,4812 & 0,2171 & 0,0043 & 0,0037 & 0,0052 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-\subsection{Ejercicio 2: análisis crítico e interpretación}
+\subsection{Ejercicio 2. Análisis de los resultados}
 
-\begin{enumerate}[label=\textbf{(\alph*)}, nosep, leftmargin=*]
-    \item \textbf{Convergencia con la longitud $N$:} Sí se observa una convergencia clara (Figura~\ref{fig:ej1_sim}). Para $N = 100$ las trayectorias oscilan ampliamente porque cada carácter nuevo altera de forma apreciable el cociente acumulado; para $N = 1\,000$ las curvas se estabilizan en una banda estrecha, y para $N = 10\,000$ prácticamente colapsan sobre un valor constante por categoría.
-    \item \textbf{Evolución de la variabilidad:} La dispersión entre las $M = 30$ réplicas disminuye de forma monótona al crecer $N$ (Tabla~\ref{tab:ej2_resumen}): la desviación típica cae aproximadamente en un factor $\sqrt{10} \approx 3{,}16$ cada vez que $N$ se multiplica por $10$ (en \textit{Vocales}: $0{,}0368 \to 0{,}0129 \to 0{,}0043$; en \textit{Consonantes}: $0{,}0328 \to 0{,}0131 \to 0{,}0037$; en \textit{Otros}: $0{,}0536 \to 0{,}0191 \to 0{,}0052$), coherente con el orden teórico $O(N^{-1/2})$.
-    \item \textbf{Convergencia hacia las proporciones del texto original:} Sí. Al aumentar $N$, las medias de las 30 simulaciones se aproximan a $\widehat{p} = (0{,}3006,\, 0{,}4808,\, 0{,}2187)$ (con errores absolutos $\le 0{,}0016$ en $N = 10\,000$), porque las frecuencias empíricas de una cadena ergódica convergen a su distribución estacionaria $\pi$, que aquí coincide con $\widehat{p}$. Las mínimas oscilaciones en \textit{Otros} ($0{,}2184$ en $N=1\,000$ frente a $0{,}2171$ en $N=10\,000$) son fluctuaciones muestrales dentro del error estándar $0{,}0052/\sqrt{30} \approx 0{,}001$.
-    \item \textbf{Relación con la Ley de los Grandes Números (LGN) e independencia:} La LGN clásica exige observaciones independientes e idénticamente distribuidas (i.i.d.). En cada secuencia simulada las observaciones \emph{no} son independientes, pues $C_{t+1}$ depende de $C_t$ a través de la fila correspondiente de $P$ (aunque las 30 réplicas sí sean independientes entre sí). Sin embargo, el experimento reproduce el resultado de Markov de 1913 y el teorema ergódico para cadenas de Markov irreducibles y aperiódicas: la frecuencia relativa acumulada de cada estado converge casi seguramente a $\pi_i$, demostrando que \textbf{la independencia no es una condición necesaria para la convergencia de las frecuencias relativas}.
-\end{enumerate}
+\paragraph{(a) Convergencia al aumentar la longitud.}
+Sí se observa convergencia, como podemos ver en los gráficos de las simulaciones
+de la Figura~\ref{fig:ej12-simulaciones}. Al principio, cuando hay pocos
+caracteres uno solo puede cambiar bastante la proporción. Cuando hay muchos,
+las proporciones se van quedando cerca de un valor, aunque sigan teniendo
+pequeñas subidas y bajadas. Con 100 caracteres todavía se ven bastantes cambios
+en las curvas, mientras que con 1000 y 10\,000 las frecuencias van cambiando
+menos y se van estabilizando.
+
+\paragraph{(b) Variabilidad.}
+En la Tabla~\ref{tab:ej12-resumen} podemos ver las desviaciones típicas.
+Cuanto mayor es la desviación típica más separados están los resultados
+alrededor de su media y más variabilidad hay. En las tres categorías vemos que
+cuanto mayor es $N$ más pequeña es la desviación típica. Por ejemplo, en las
+vocales pasa de 0,0368 a 0,0129 y a 0,0043. Esto indica que las frecuencias finales
+de las 30 simulaciones están cada vez más agrupadas alrededor de su media y
+que las simulaciones más largas dan resultados más parecidos entre sí.
+
+\paragraph{(c) Comparación con el artículo.}
+Sí, los resultados muestran que las frecuencias simuladas tienden a acercarse
+a las proporciones del texto original. Para comprobarlo comparamos las
+proporciones de la Tabla~\ref{tab:ej12-frecuencias} con las medias de la
+Tabla~\ref{tab:ej12-resumen}. Se puede observar que con 1000 y 10\,000 caracteres
+las tres medias quedan más cerca del artículo que con 100. En las vocales y las
+consonantes se acercan en las tres longitudes. En otros la media de 1000 es
+0,2184 y queda un poco más cerca del 0,2187 del artículo que la de 10\,000, que
+es 0,2171. Estas pequeñas diferencias se deben a la variación aleatoria de las
+simulaciones. Como hemos comentado antes, puede haber pequeñas subidas y bajadas
+durante la aproximación, aunque en general los resultados quedan cerca de las
+proporciones del texto original.
+
+\paragraph{(d) Ley de los Grandes Números e independencia.}
+La Ley de los Grandes Números que hemos estudiado tiene como hipótesis que las
+observaciones sean independientes e idénticamente distribuidas y con varianza
+finita. Si esto se cumple la media muestral converge en probabilidad al
+valor esperado de las observaciones. Esto se relaciona con nuestro ejercicio
+porque la frecuencia relativa también es una media, por ejemplo, si contamos
+1 cuando aparece una vocal y 0 en cualquier otro caso al sumar esos valores
+y dividir entre el número de caracteres obtenemos la proporción de vocales.
+
+Dentro de cada secuencia hay dependencia entre las categorías consecutivas,
+porque para elegir la siguiente utilizamos la fila de $P$ de la categoría que
+acaba de salir. Las 30 simulaciones son independientes entre sí, ya que cada
+una empieza de nuevo y sus resultados no intervienen en la generación de las
+demás. Por tanto, dentro de nuestras secuencias no se cumple la hipótesis de
+independencia. Sin embargo, el enunciado de esta práctica explica que Markov demostró que
+las frecuencias pueden estabilizarse incluso cuando existe dependencia.
+Nuestros resultados concuerdan con esa idea porque hemos visto que las
+frecuencias se van estabilizando aunque cada categoría dependa de la anterior.
+Por tanto, la independencia no es imprescindible para que pueda producirse
+la convergencia.

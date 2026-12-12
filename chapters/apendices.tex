@@ -5,28 +5,83 @@
 \clearpage
 \appendix
 \renewcommand{\thesection}{\Alph{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+
+\phantomsection
+\addcontentsline{toc}{section}{Apéndices}
+\section*{Apéndices}
 
 % ------------------------------------------------------------------------------
-\section{Material complementario de los Ejercicios 1 y 2}
+\subsection{Gráficos y ejecución en R de los ejercicios 1 y 2}
 \label{app:ej12}
+
+Las capturas siguientes se han obtenido en RStudio al ejecutar
+\texttt{codigo-R/ejercio1\_y\_2.Rmd}.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.95\textwidth]{assets/imagenes/ej1_2/ej2_medias_dt.png}
-    \caption{Evolución de la media y la desviación típica de las frecuencias relativas finales ($M = 30$ simulaciones) en función de la longitud $N$. Línea roja discontinua: proporción del artículo original.}
-    \label{fig:ej2_medias}
+    \includegraphics[width=\textwidth]{assets/imagenes/ej12/captura_carga_frecuencias.png}
+    \caption{RStudio: páginas leídas, total de caracteres y frecuencias después de unificar los espacios y saltos de línea.}
+    \label{fig:ej12-carga-R}
 \end{figure}
 
-\subsection*{Salida de R de los Ejercicios 1 y 2}
-Salida obtenida al ejecutar los bloques de los Ejercicios 1 y 2 de \texttt{codigo-R/practica\_estadistica.Rmd} (y \texttt{codigo-R/ejercicios1\_2\_markov.R}) con R~4.6.2, descargando el artículo directamente desde BURJC Digital.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej12/captura_transiciones.png}
+    \caption{RStudio: recuentos de pares consecutivos y matriz de probabilidades de transición.}
+    \label{fig:ej12-transiciones-R}
+\end{figure}
 
-{\singlespacing
-\VerbatimInput[fontsize=\scriptsize, frame=single, framesep=2mm]{assets/salidas/ej1_2_salida_R.txt}
-}
+\clearpage
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej12/captura_resumen.png}
+    \caption{RStudio: medias y desviaciones típicas de las 30 frecuencias finales para cada longitud.}
+    \label{fig:ej12-resumen-R}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.76\textwidth]{codigo-R/graficas/01_frecuencias.png}
+    \caption{Frecuencias relativas de vocales, consonantes y otros caracteres.}
+    \label{fig:ej12-frecuencias}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{codigo-R/graficas/04_simulaciones.png}
+    \caption{Evolución de las frecuencias relativas acumuladas. Cada curva gris corresponde a una simulación y la línea roja a la proporción del artículo. Las filas corresponden a $N=100$, $1000$ y $10\,000$.}
+    \label{fig:ej12-simulaciones}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{codigo-R/graficas/05_medias_desviaciones.png}
+    \caption{Medias de las frecuencias finales (arriba) y desviaciones típicas entre las 30 simulaciones (abajo). La línea roja representa la proporción del artículo.}
+    \label{fig:ej12-medias}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{codigo-R/graficas/02_log_verosimilitud.png}
+    \caption{Log-verosimilitud cerca del máximo. El punto azul interior señala las probabilidades estimadas. Se representa la diferencia respecto al valor máximo.}
+    \label{fig:ej12-verosimilitud}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[trim=200bp 80bp 120bp 72bp, clip, width=0.8\textwidth]{assets/imagenes/ej12/grafo_transiciones.png}
+    \caption{Grafo dirigido con las probabilidades de transición, redondeadas a dos decimales. Los bucles indican que la categoría se repite.}
+    \label{fig:ej12-modelo}
+\end{figure}
 
 % ------------------------------------------------------------------------------
 \clearpage
-\section{Material complementario del Ejercicio 3}
+\subsection{Material complementario del Ejercicio 3}
 \label{app:ej3}
 
 \begin{figure}[htbp]
@@ -46,8 +101,10 @@ Salida obtenida al ejecutar los bloques de los Ejercicios 1 y 2 de \texttt{codig
     \label{fig:ej3-univ-det}
 \end{figure}
 
-\subsection*{Salida de R del Ejercicio 3}
-Salida obtenida al ejecutar \texttt{codigo-R/ejercicio\_3\_wholesale.Rmd} (integrado en \texttt{codigo-R/practica\_estadistica.Rmd}) con R~4.6.2. Los números que aparecen en la Sección~\ref{sec:descriptiva} proceden de esta salida.
+\subsubsection*{Salida de R del Ejercicio 3}
+Salida obtenida al ejecutar \texttt{codigo-R/ejercicio\_3\_wholesale.Rmd} (integrado en
+\texttt{codigo-R/practica\_estadistica.Rmd}) con R~4.6.2. Los números que aparecen en la
+Sección~\ref{sec:descriptiva} proceden de esta salida.
 
 {\singlespacing
 \VerbatimInput[fontsize=\scriptsize, frame=single, framesep=2mm]{assets/salidas/ej3_salida_R.txt}
@@ -55,11 +112,13 @@ Salida obtenida al ejecutar \texttt{codigo-R/ejercicio\_3\_wholesale.Rmd} (integ
 
 % ------------------------------------------------------------------------------
 \clearpage
-\section{Material complementario del Ejercicio 4}
+\subsection{Material complementario del Ejercicio 4}
 \label{app:ej4}
 
-\subsection*{Salida de R del Ejercicio 4}
-Salida obtenida al ejecutar \texttt{codigo-R/ejercicio4\_inferencia.R} (integrado en \texttt{codigo-R/practica\_estadistica.Rmd}) con R~4.6.2, descargando el conjunto de datos directamente desde UCI Machine Learning Repository.
+\subsubsection*{Salida de R del Ejercicio 4}
+Salida obtenida al ejecutar \texttt{codigo-R/ejercicio4\_inferencia.R} (integrado en
+\texttt{codigo-R/practica\_estadistica.Rmd}) con R~4.6.2, descargando el conjunto de datos
+directamente desde UCI Machine Learning Repository.
 
 {\singlespacing
 \VerbatimInput[fontsize=\scriptsize, frame=single, framesep=2mm]{assets/salidas/ej4_salida_R.txt}
