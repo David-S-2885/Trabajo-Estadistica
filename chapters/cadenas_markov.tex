@@ -67,14 +67,14 @@ Como las probabilidades suman uno ese valor común es $n$ y obtenemos
 \widehat p_O=\frac{x_O}{n}=0{,}2187.
 \]
 Estas son las probabilidades que hacen máxima la log-verosimilitud.
-En el código las calculo dividiendo el número de caracteres de cada
-categoría entre el total. Después pruebo otros valores para las
-probabilidades de vocales y consonantes y dibujo los resultados en la
-Figura~\ref{fig:ej12-verosimilitud} del apéndice.
+En el código las calculamos dividiendo el número de caracteres de cada
+categoría entre el total. Después probamos otros valores para las
+probabilidades de vocales y consonantes y dibujamos los resultados en la
+Figura~\ref{fig:ej12-verosimilitud} del Apéndice~\ref{app:ej12}.
 
 Como podemos ver en la gráfica, el punto azul señala las probabilidades
 que hemos obtenido y alrededor aparecen valores más bajos. En el código
-he restado el valor del máximo a todos los resultados para que ese punto
+hemos restado el valor del máximo a todos los resultados para que ese punto
 quede en cero. Las probabilidades obtenidas son las mismas que las frecuencias relativas de
 la Tabla~\ref{tab:ej12-frecuencias}.
 
@@ -83,7 +83,7 @@ Para construir $P$ miramos qué categorías aparecen una detrás de otra.
 Contamos cuántas veces ocurre cada transición y dividimos entre el total de
 transiciones que salen de la misma categoría. En la matriz utilizamos el orden
 vocales, consonantes y otros tanto para las filas, que indican la categoría
-actual. De igual modo lo colocamos para las columnas que indican la siguiente categoría.
+actual, como para las columnas, que indican la categoría siguiente.
 \[
 P=\begin{pmatrix}
 0{,}1039 & 0{,}7925 & 0{,}1036\\
@@ -107,7 +107,7 @@ la categoría anterior.
 
 En cada secuencia calculamos cómo va cambiando la proporción de cada categoría
 a medida que generamos caracteres. Esto se puede ver en la
-Figura~\ref{fig:ej12-simulaciones}, donde hay una curva gris por simulación y
+Figura~\ref{fig:ej12-simulaciones} del Apéndice~\ref{app:ej12}, donde hay una curva gris por simulación y
 una línea roja con la proporción del artículo. Al terminar, tenemos 30 frecuencias
 finales por categoría y longitud. Con esos valores calculamos la media y la
 desviación típica de la Tabla~\ref{tab:ej12-resumen}. Las gráficas y la captura
@@ -136,7 +136,7 @@ y~\ref{fig:ej12-resumen-R} del apéndice.
 
 \paragraph{(a) Convergencia al aumentar la longitud.}
 Sí se observa convergencia, como podemos ver en los gráficos de las simulaciones
-de la Figura~\ref{fig:ej12-simulaciones}. Al principio, cuando hay pocos
+de la Figura~\ref{fig:ej12-simulaciones} del Apéndice~\ref{app:ej12}. Al principio, cuando hay pocos
 caracteres uno solo puede cambiar bastante la proporción. Cuando hay muchos,
 las proporciones se van quedando cerca de un valor, aunque sigan teniendo
 pequeñas subidas y bajadas. Con 100 caracteres todavía se ven bastantes cambios

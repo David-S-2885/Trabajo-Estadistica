@@ -9,8 +9,8 @@ portugués. Las variables cuantitativas son \texttt{Grocery} (alimentación enva
 ningún valor repetido en más del 0,5\,\% de los casos. Las cualitativas son \texttt{Region}
 (Lisboa 77, Oporto 47, Otras 316) y \texttt{Channel} (Horeca 298, Retail 142). No hay
 valores ausentes ni filas duplicadas, así que no se elimina ninguna observación, solo las
-columnas que no usamos. El código es \texttt{ejercicio\_3\_wholesale.Rmd} y su salida está
-en el Apéndice~\ref{app:ej3}.
+columnas que no usamos. El código completo está en \texttt{codigo-R/practica\_estadistica.Rmd} y la salida
+de este ejercicio está en el Apéndice~\ref{app:ej3}.
 
 % ------------------------------------------------------------------------------
 \subsection{(a) Muestreo y representatividad}
@@ -22,7 +22,7 @@ gasto y así se gana precisión.
 
 El cociente
 $\operatorname{Var}(\bar y_{st})/\operatorname{Var}(\bar y_{mas})\approx\sum_hW_hS_h^2/S^2$ vale 0,63 y 0,60. Teniendo en cuenta la corrección
-por población finita, equivale a un m.a.s.\ sin reposición de unos 270 clientes en lugar
+por población finita, equivale a un m.a.s.\ sin reposición de entre 270 y 275 clientes en lugar
 de 220. No estratificamos por región para que su reparto en la muestra sea
 aleatorio.
 Tomamos 220 y no 150 para tener más clientes de Oporto.
@@ -185,7 +185,7 @@ Como las diferencias son proporcionales, ajustamos también el modelo~2 en escal
 \widehat{\ln Y}=-3{,}177+1{,}179\,\ln X,\qquad R^2_{\log}=0{,}638 .
 \]
 La pendiente es una elasticidad: un 1\,\% más de \texttt{Grocery} se asocia a un 1,18\,\%
-más en la mediana de \texttt{Detergents\_Paper}. Que sea mayor que 1 se debe sobre todo a la mezcla de canales: los clientes con
+más en la media geométrica de \texttt{Detergents\_Paper}. Que sea mayor que 1 se debe sobre todo a la mezcla de canales: los clientes con
 más \texttt{Grocery} son sobre todo Retail, que gastan proporcionalmente más en droguería.
 Dentro de cada canal la elasticidad es 0,76 en Horeca y 1,14 en Retail, y al añadir
 \texttt{Channel} como variable explicativa baja a 0,81, así que no puede concluirse que el

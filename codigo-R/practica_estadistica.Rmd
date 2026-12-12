@@ -15,7 +15,7 @@ output:
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 ```
 
-Este archivo R Markdown es **completamente autocontenido**: no lee ningún fichero local. Descarga directamente desde Internet tanto el artículo científico de la URJC (Ejercicios 1 y 2) como el archivo ZIP oficial del conjunto *Wholesale customers* en UCI Machine Learning Repository (Ejercicios 3 y 4), valida todos los requisitos del enunciado y reproduce íntegramente los cálculos y gráficos de la memoria.
+Este archivo R Markdown es **completamente autocontenido**: no lee ningún fichero local. Descarga directamente desde la web el artículo científico de la URJC (Ejercicios 1 y 2) y el archivo ZIP oficial del conjunto *Wholesale customers* desde UCI Machine Learning Repository (Ejercicios 3 y 4), valida los requisitos del enunciado y reproduce íntegramente todos los cálculos y gráficos de la memoria.
 
 ---
 
@@ -68,14 +68,14 @@ frecuencias <- data.frame(
 )
 print(frecuencias, row.names = FALSE)
 
-barplot(f_rel, col = c("#2563EB", "#C8102E", "#4B5563"), border = NA,
-        ylim = c(0, 0.58), ylab = "Frecuencia relativa",
-        main = "Distribución de caracteres en el artículo")
+barplot(f_rel, col = c("skyblue", "salmon", "lightgreen"),
+        ylim = c(0, max(f_rel) * 1.15), ylab = "Frecuencia relativa",
+        main = "Distribución de caracteres")
 ```
 
 ## 1c) Estimación por máxima verosimilitud (multinomial)
 
-Modelizando $(x_V, x_C, x_O) \sim \operatorname{Multinomial}(n; p_V, p_C, p_O)$ con $p_V + p_C + p_O = 1$, la log-verosimilitud es $\ell(p_V, p_C, p_O) = \ln\frac{n!}{x_V!x_C!x_O!} + \sum_{i} x_i \ln p_i$. Maximizando el lagrangiano $\mathcal{L}(p, \lambda) = \ell(p) - \lambda(\sum_i p_i - 1)$ resulta $\partial\mathcal{L}/\partial p_i = x_i/p_i - \lambda = 0 \Rightarrow \lambda = n$ y $\widehat{p}_i = x_i/n$.
+Modelizando $(x_V, x_C, x_O) \sim \operatorname{Multinomial}(n; p_V, p_C, p_O)$ con $p_O = 1 - p_V - p_C$, al derivar la log-verosimilitud $\ell = K + x_V \ln p_V + x_C \ln p_C + x_O \ln p_O$ respecto a $p_V$ y $p_C$ e igualar a cero resulta $\widehat{p}_i = x_i/n$.
 
 ```{r ej1c_mle}
 recuentos <- as.numeric(f_abs)
@@ -94,12 +94,12 @@ vals_v <- seq(p_hat[1] - 0.10, p_hat[1] + 0.10, length.out = 80)
 vals_c <- seq(p_hat[2] - 0.10, p_hat[2] + 0.10, length.out = 80)
 z_mat  <- outer(vals_v, vals_c, Vectorize(function(a, b) log_verosimilitud(a, b) - val_max))
 
-image(vals_v, vals_c, z_mat, col = hcl.colors(40, "YlOrRd", rev = FALSE),
-      xlab = expression(p[V]~"(Vocales)"), ylab = expression(p[C]~"(Consonantes)"),
-      main = "Log-verosimilitud relativa cerca del máximo")
+image(vals_v, vals_c, z_mat, col = heat.colors(40),
+      xlab = "Probabilidad de vocal", ylab = "Probabilidad de consonante",
+      main = "Log-verosimilitud cerca del máximo")
 contour(vals_v, vals_c, z_mat, add = TRUE, drawlabels = TRUE)
-points(p_hat[1], p_hat[2], pch = 19, col = "#1D4ED8", cex = 1.4)
-legend("topright", "Máximo EMV", pch = 19, col = "#1D4ED8", bty = "o", bg = "white")
+points(p_hat[1], p_hat[2], pch = 19, col = "blue", cex = 1.4)
+legend("bottomright", "Máximo", pch = 19, col = "blue", bty = "o", bg = "white")
 ```
 
 ## 1d) Modelización del grafo y matriz de transición
@@ -113,28 +113,19 @@ P <- prop.table(recuentos_trans, margin = 1)
 print(recuentos_trans)
 print(round(P, 4))
 
-# Distribución estacionaria teórica pi (pi * P = pi)
-eig    <- eigen(t(P))
-idx_1  <- which.min(abs(Re(eig$values) - 1))
-pi_est <- Re(eig$vectors[, idx_1])
-pi_est <- pi_est / sum(pi_est)
-names(pi_est) <- estados
-print(round(pi_est, 4))
-
-# Grafo dirigido ponderado
 grafo <- graph_from_adjacency_matrix(as.matrix(P), mode = "directed", weighted = TRUE)
-E(grafo)$label <- sprintf("%.2f", E(grafo)$weight)
-E(grafo)$width <- 0.8 + 5.0 * E(grafo)$weight
+E(grafo)$label <- round(E(grafo)$weight, 2)
+E(grafo)$width <- 1 + 6 * E(grafo)$weight
 plot(grafo, layout = layout_in_circle(grafo),
-     vertex.size = 44, vertex.color = c("#DBEAFE", "#FDE8EC", "#E5E7EB"),
-     vertex.label.color = "black", edge.arrow.size = 0.4,
-     edge.curved = 0.25, edge.label.cex = 0.8,
-     main = "Grafo dirigido de transición")
+     vertex.size = 44, vertex.color = c("skyblue", "salmon", "lightgreen"),
+     vertex.label.color = "black", edge.arrow.size = 0.35,
+     edge.curved = 0.2, edge.label.cex = 0.8,
+     main = "Grafo dirigido de transiciones")
 ```
 
 ## 1e) Simulación estocástica y resumen para el Ejercicio 2
 
-```{r ej1e_simulaciones, fig.width=11, fig.height=9}
+```{r ej1e_simulaciones, fig.width=12, fig.height=10}
 set.seed(2000)
 longitudes <- c(100, 1000, 10000)
 M <- 30
@@ -163,17 +154,37 @@ for (k in seq_along(longitudes)) {
     finales <- acum[[j]][N_len, ]
     medias[k, j]       <- mean(finales)
     desviaciones[k, j] <- sd(finales)
-    matplot(seq_len(N_len), acum[[j]], type = "l", lty = 1, col = "gray60",
-            ylim = c(0, 0.85), xlab = "Paso (t)", ylab = "Frec. relativa acum.",
-            main = sprintf("%s (N = %s)", estados[j],
-                           format(N_len, big.mark = ".", decimal.mark = ",")))
-    abline(h = p_hat[j], col = "#C8102E", lty = 2, lwd = 2)
+    matplot(seq_len(N_len), acum[[j]], type = "l", lty = 1, col = "gray65",
+            ylim = c(0, 1), xlab = "Caracteres generados",
+            ylab = "Frecuencia relativa acumulada",
+            main = paste(estados[j], "- N =", N_len))
+    abline(h = p_hat[j], col = "red", lty = 2, lwd = 2)
   }
 }
 par(mfrow = c(1, 1))
+```
 
+```{r ej2_resumen_graficas, fig.width=12, fig.height=8}
 cat("Medias de las frecuencias finales (M = 30):\n"); print(round(medias, 4))
 cat("\nDesviaciones típicas finales (M = 30):\n"); print(round(desviaciones, 4))
+
+par(mfrow = c(2, 3), mar = c(4, 4, 3, 1))
+for (j in 1:3) {
+  plot(1:3, medias[, j], type = "b", pch = 19, col = "steelblue", xaxt = "n",
+       ylim = range(c(medias[, j], p_hat[j])),
+       xlab = "Longitud N", ylab = "Frecuencia relativa",
+       main = paste("Media -", estados[j]))
+  axis(1, at = 1:3, labels = longitudes)
+  abline(h = p_hat[j], col = "red", lty = 2, lwd = 2)
+}
+for (j in 1:3) {
+  plot(1:3, desviaciones[, j], type = "b", pch = 19, col = "darkgreen", xaxt = "n",
+       ylim = c(0, max(desviaciones[, j]) * 1.1),
+       xlab = "Longitud N", ylab = "Desviación típica",
+       main = paste("Desviación típica -", estados[j]))
+  axis(1, at = 1:3, labels = longitudes)
+}
+par(mfrow = c(1, 1))
 ```
 
 ---
@@ -182,7 +193,7 @@ cat("\nDesviaciones típicas finales (M = 30):\n"); print(round(desviaciones, 4)
 
 **Conjunto de datos:** Cardoso, M. (2013). *Wholesale customers* [Conjunto de datos]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5030X> (<https://archive.ics.uci.edu/dataset/292/wholesale+customers>).
 
-Se descarga directamente el ZIP oficial de UCI, se aplica `complete.cases()` sobre las cuatro variables del estudio (`Grocery`, `Detergents_Paper`, `Channel`, `Region`) y se verifican los cuatro requisitos del enunciado (siguiendo el formato de `paddy.pdf`).
+Se descarga directamente el ZIP oficial de UCI en una carpeta temporal, se seleccionan las cuatro variables del estudio (`Grocery`, `Detergents_Paper`, `Channel` y `Region`), se filtran filas completas con `complete.cases()` y se validan los cuatro requisitos del enunciado.
 
 ```{r carga_validacion_uci}
 url_datos <- "https://archive.ics.uci.edu/static/public/292/wholesale+customers.zip"
@@ -238,9 +249,22 @@ sum(duplicated(datos_orig))
 
 # Ejercicio 3: Estadística descriptiva (análisis de datos reales)
 
+```{r ej3_auxiliares}
+# Eje logarítmico con etiquetas legibles (10, 100, 1 000...)
+eje_log <- function(lado, valores, ...) {
+  rango  <- range(valores[valores > 0])
+  marcas <- 10^(floor(log10(rango[1])):ceiling(log10(rango[2])))
+  axis(lado, at = marcas, las = 1, ...,
+       labels = formatC(marcas, format = "d", big.mark = " "))
+}
+
+col_canal  <- c(Horeca = "#1F77B4", Retail = "#D62728")
+col_region <- c(Lisboa = "#9467BD", Oporto = "#2CA02C", Otras = "#FF7F0E")
+```
+
 ## 3a) Muestreo aleatorio estratificado proporcional ($n = 220$) y representatividad
 
-```{r ej3a_muestreo}
+```{r ej3a_muestreo, fig.width=8, fig.height=3.5}
 set.seed(2026)
 
 N_h <- table(datos$Channel)
@@ -278,11 +302,25 @@ for (v in vars_cuanti) {
   print(round(rbind(t1, `Dif. (%)` = 100 * (t1[2, ] / t1[1, ] - 1)), 1))
   cat("D =", round(dist_kolmogorov(muestra[[v]], datos[[v]]), 3), "\n")
 }
+
+# Funciones de distribución empíricas (fichero vs. muestra)
+par(mfrow = c(1, 2), mar = c(4, 4, 2, 1), cex = 0.8)
+for (v in vars_cuanti) {
+  plot(ecdf(datos[[v]]), log = "x", xlim = range(datos[[v]]), xaxt = "n",
+       do.points = FALSE, verticals = TRUE, col = "grey40", lwd = 2,
+       main = v, xlab = paste(v, "(u.m., escala log)"), ylab = "F(x)")
+  plot(ecdf(muestra[[v]]), do.points = FALSE, verticals = TRUE,
+       col = "#D62728", lwd = 1.2, lty = 2, add = TRUE)
+  eje_log(1, datos[[v]])
+  legend("topleft", c("Fichero (N = 440)", "Muestra (n = 220)"),
+         col = c("grey40", "#D62728"), lwd = c(2, 1.2), lty = c(1, 2), bty = "n")
+}
+par(mfrow = c(1, 1))
 ```
 
 ## 3b) Análisis univariante cuantitativo
 
-```{r ej3b_univariante}
+```{r ej3b_univariante, fig.width=9, fig.height=3.2}
 asimetria <- function(x) { d <- x - mean(x); mean(d^3) / mean(d^2)^1.5 }
 curtosis  <- function(x) { d <- x - mean(x); mean(d^4) / mean(d^2)^2 - 3 }
 
@@ -300,11 +338,42 @@ for (v in vars_cuanti) {
   cat(v, ": atípicos =", length(boxplot.stats(muestra[[v]])$out),
       "| en log =", length(boxplot.stats(log(muestra[[v]]))$out), "\n")
 }
+
+figura_univariante <- function(v) {
+  xv <- muestra[[v]]
+  par(mfrow = c(1, 3), mar = c(4, 4, 2, 1), cex = 0.75)
+  h  <- hist(xv / 1000, breaks = 25, plot = FALSE)
+  de <- density(xv / 1000, from = 0)
+  plot(h, freq = FALSE, col = "grey85", border = "white",
+       ylim = c(0, 1.05 * max(h$density, de$y)),
+       main = "Histograma y densidad", xlab = paste(v, "(miles de u.m.)"), ylab = "Densidad")
+  lines(de, col = "#1F77B4", lwd = 2)
+  abline(v = c(mean(xv), median(xv)) / 1000, col = c("#D62728", "darkgreen"), lty = 2, lwd = 1.5)
+  legend("topright", c("Media", "Mediana"), col = c("#D62728", "darkgreen"),
+         lty = 2, lwd = 1.5, bty = "n")
+  boxplot(xv / 1000, horizontal = TRUE, col = "grey85", main = "Diagrama de caja",
+          xlab = paste(v, "(miles de u.m.)"), outcol = "#D62728")
+  points(mean(xv) / 1000, 1, pch = 18, cex = 1.6, col = "#1F77B4")
+  lx   <- log10(xv)
+  hl   <- hist(lx, breaks = 20, plot = FALSE)
+  dl   <- density(lx)
+  tope <- 1.1 * max(hl$density, dl$y, dnorm(mean(lx), mean(lx), sd(lx)))
+  plot(hl, freq = FALSE, col = "grey85", border = "white", ylim = c(0, tope),
+       main = "Escala logarítmica", xlab = bquote(log[10]~.(v)), ylab = "Densidad")
+  lines(dl, col = "#1F77B4", lwd = 2)
+  curve(dnorm(x, mean(lx), sd(lx)), add = TRUE, col = "grey30", lty = 3, lwd = 1.5)
+  legend("topleft", c("Densidad", "Normal"), col = c("#1F77B4", "grey30"),
+         lty = c(1, 3), lwd = c(2, 1.5), bty = "n")
+  par(mfrow = c(1, 1))
+}
+
+figura_univariante("Grocery")
+figura_univariante("Detergents_Paper")
 ```
 
 ## 3c) Análisis bivariante cualitativo-cuantitativo
 
-```{r ej3c_bivariante}
+```{r ej3c_bivariante, fig.width=10, fig.height=3.4}
 por_grupo <- function(x, g) {
   t(sapply(split(x, g), function(z)
     c(n = length(z), Media = mean(z), Mediana = median(z),
@@ -320,11 +389,29 @@ for (v in vars_cuanti) for (g in c("Channel", "Region")) {
   cat("eta^2 =", round(eta2(muestra[[v]], muestra[[g]]), 3),
       "| eta^2 (log) =", round(eta2(log(muestra[[v]]), muestra[[g]]), 3), "\n")
 }
+
+par(mfrow = c(1, 4), mar = c(2.5, 4.2, 3, 0.4), mgp = c(3, 0.6, 0), cex = 0.7)
+titulos <- c(Channel = "canal", Region = "región")
+for (v in vars_cuanti) for (g in c("Channel", "Region")) {
+  colores <- if (g == "Channel") col_canal else col_region
+  boxplot(muestra[[v]] ~ muestra[[g]], log = "y", col = adjustcolor(colores, 0.35),
+          border = colores, outline = FALSE, xaxt = "n", yaxt = "n",
+          main = paste0(v, "\npor ", titulos[g]), cex.main = 1,
+          xlab = "", ylab = if (g == "Channel") "u.m. (escala log)" else "",
+          ylim = range(muestra[[v]]))
+  axis(1, at = seq_along(levels(muestra[[g]])), labels = levels(muestra[[g]]), cex.axis = 0.9)
+  eje_log(2, muestra[[v]], cex.axis = 0.85)
+  k <- as.integer(muestra[[g]])
+  points(jitter(k, 0.6), muestra[[v]], pch = 16, cex = 0.45, col = adjustcolor(colores[k], 0.6))
+  points(seq_along(levels(muestra[[g]])), tapply(muestra[[v]], muestra[[g]], mean),
+         pch = 23, bg = "white", cex = 1.3)
+}
+par(mfrow = c(1, 1))
 ```
 
 ## 3d–3e) Asociación cuantitativa y regresión lineal simple
 
-```{r ej3de_asociacion_regresion}
+```{r ej3de_asociacion_regresion, fig.width=10, fig.height=3.6}
 x <- muestra$Grocery
 y <- muestra$Detergents_Paper
 
@@ -334,17 +421,57 @@ print(round(sapply(split(muestra, muestra$Channel), function(d)
   c(n = nrow(d), Pearson = cor(d$Grocery, d$Detergents_Paper),
     Spearman = cor(d$Grocery, d$Detergents_Paper, method = "spearman"))), 3))
 
+# Diagramas de dispersión (escala original y log-log)
+par(mfrow = c(1, 2), mar = c(4, 4, 2, 1), cex = 0.75)
+colores <- adjustcolor(col_canal[as.integer(muestra$Channel)], 0.7)
+plot(x / 1000, y / 1000, pch = 16, col = colores, main = "Escala original",
+     xlab = "Grocery (miles de u.m.)", ylab = "Detergents_Paper (miles de u.m.)")
+abline(lm(I(y / 1000) ~ I(x / 1000)), lwd = 2)
+lines(lowess(x / 1000, y / 1000), col = "grey40", lty = 2, lwd = 2)
+legend("topleft", c("Horeca", "Retail", "Recta MCO", "LOWESS"),
+       col = c(col_canal, "black", "grey40"), pch = c(16, 16, NA, NA),
+       lty = c(NA, NA, 1, 2), lwd = 2, bty = "n")
+plot(x, y, log = "xy", pch = 16, col = colores, main = "Escala log-log",
+     xaxt = "n", yaxt = "n",
+     xlab = "Grocery (u.m., escala log)", ylab = "Detergents_Paper (u.m., escala log)")
+eje_log(1, x); eje_log(2, y, cex.axis = 0.85)
+m_log <- lm(log(y) ~ log(x))
+xs <- exp(seq(log(min(x)), log(max(x)), length.out = 100))
+lines(xs, exp(coef(m_log)[1]) * xs^coef(m_log)[2], lwd = 2)
+par(mfrow = c(1, 1))
+
+# Modelos de regresión y diagnóstico de residuos
 modelo1 <- lm(Detergents_Paper ~ Grocery, data = muestra)
 modelo2 <- lm(log(Detergents_Paper) ~ log(Grocery), data = muestra)
 summary(modelo1)
 summary(modelo2)
 
-# Corrección de Duan para retransformar el modelo log-log a escala original
 pred_ingenua <- exp(fitted(modelo2))
 duan         <- mean(exp(residuals(modelo2)))
 r2_orig      <- function(pred) 1 - sum((y - pred)^2) / sum((y - mean(y))^2)
 print(round(c(factor_Duan = duan, R2_sin_corregir = r2_orig(pred_ingenua),
               R2_Duan = r2_orig(duan * pred_ingenua)), 3))
+
+par(mfrow = c(1, 4), mar = c(4, 4, 2.5, 0.8), cex = 0.65)
+modelos <- list(M1 = modelo1, M2 = modelo2)
+for (nom in names(modelos)) {
+  m   <- modelos[[nom]]
+  rs  <- rstandard(m)
+  ext <- order(abs(rs), decreasing = TRUE)[1:3]
+  lw  <- lowess(fitted(m), rs)
+  plot(fitted(m), rs, pch = 16, cex = 0.6, col = adjustcolor("grey20", 0.6),
+       ylim = range(rs, lw$y), main = paste0(nom, ": residuos vs. ajustados"),
+       xlab = "Valores ajustados", ylab = "Residuos estandarizados")
+  abline(h = 0, lty = 3)
+  lines(lw, col = "#D62728", lwd = 1.5)
+  text(fitted(m)[ext], rs[ext], names(rs)[ext], pos = 4, cex = 0.8)
+  qq <- qqnorm(rs, pch = 16, cex = 0.6, col = adjustcolor("grey20", 0.6),
+               main = paste0(nom, ": Q-Q normal"),
+               xlab = "Cuantiles teóricos N(0,1)", ylab = "Residuos estandarizados")
+  qqline(rs, lty = 2)
+  text(qq$x[ext], qq$y[ext], names(rs)[ext], pos = 4, cex = 0.8)
+}
+par(mfrow = c(1, 1))
 ```
 
 ---
@@ -355,7 +482,11 @@ Todos los análisis inferenciales se ejecutan sobre exactamente la misma muestra
 
 ## 4a) Estimación por intervalos de confianza al 95 % para $\mu$
 
-```{r ej4a_intervalos_confianza}
+```{r ej4a_intervalos_confianza, fig.width=9.5, fig.height=4}
+col_urjc <- "#C8102E"
+col_dark <- "#1F2937"
+ic_res   <- list()
+
 for (v in vars_cuanti) {
   xv     <- muestra[[v]]
   media  <- mean(xv)
@@ -365,6 +496,8 @@ for (v in vars_cuanti) {
   me     <- t_crit * ee
   ic     <- t.test(xv, conf.level = 0.95)$conf.int
 
+  ic_res[[v]] <- list(media = media, lwr = ic[1], upr = ic[2], media_pob = mean(datos[[v]]))
+
   cat("\n--- Variable:", v, "---\n")
   cat(sprintf("Media = %.2f | DT = %.2f | Error estándar = %.2f\n", media, desv, ee))
   cat(sprintf("Margen de error (95%%) = %.2f u.m. (%.1f%% de la media)\n",
@@ -372,6 +505,29 @@ for (v in vars_cuanti) {
   cat(sprintf("IC 95%% = [%.2f, %.2f]\n", ic[1], ic[2]))
   cat(sprintf("Media del fichero completo (N=440) = %.2f\n", mean(datos[[v]])))
 }
+
+# Gráfico de los intervalos de confianza al 95%
+par(mfrow = c(1, 2), mar = c(4.5, 4.4, 3.2, 1.5))
+for (i in seq_along(vars_cuanti)) {
+  v <- vars_cuanti[i]
+  res_obj <- ic_res[[v]]
+  xlim_max <- if (v == "Grocery") 60000 else 30000
+  hist(muestra[[v]], breaks = 25, freq = FALSE, col = "#F3F4F6", border = "#D1D5DB",
+       main = paste0("IC 95% para la media: ", v, " (n = 220)"),
+       xlab = "Gasto anual (u.m.)", ylab = "Densidad", xlim = c(0, xlim_max))
+  usr <- par("usr")
+  rect(res_obj$lwr, usr[3], res_obj$upr, usr[4],
+       col = adjustcolor(col_urjc, alpha.f = 0.16), border = NA)
+  abline(v = c(res_obj$lwr, res_obj$upr), col = col_urjc, lty = 2, lwd = 1.6)
+  abline(v = res_obj$media, col = col_urjc, lwd = 2.2)
+  abline(v = res_obj$media_pob, col = col_dark, lty = 3, lwd = 2.0)
+  legend("topright",
+         legend = c(sprintf("Media muestral: %.1f", res_obj$media),
+                    sprintf("IC 95%%: [%.1f, %.1f]", res_obj$lwr, res_obj$upr),
+                    sprintf("Media fichero (N=440): %.1f", res_obj$media_pob)),
+         col = c(col_urjc, col_urjc, col_dark), lty = c(1, 2, 3), lwd = 2, bg = "white", cex = 0.8)
+}
+par(mfrow = c(1, 1))
 ```
 
 ## 4b) Comparación de medias (dos grupos: `Channel`; tres grupos: `Region`)
@@ -389,7 +545,7 @@ for (v in vars_cuanti) {
 }
 ```
 
-```{r ej4b_tres_grupos_region}
+```{r ej4b_tres_grupos_region, fig.width=9.5, fig.height=7}
 for (v in vars_cuanti) {
   cat("\n==================", v, "según Region ==================\n")
   f_form <- as.formula(paste(v, "~ Region"))
@@ -407,11 +563,26 @@ for (v in vars_cuanti) {
     cat("ANOVA no significativo (p =", round(p_aov, 4), ">= 0.05): no procede Tukey.\n")
   }
 }
+
+# Comparación visual de medias por Channel y por Region
+par(mfrow = c(2, 2), mar = c(4.2, 4.5, 3.6, 1.4))
+for (v in vars_cuanti) {
+  boxplot(as.formula(paste(v, "~ Channel")), data = muestra,
+          col = c("#E5E7EB", "#F9C6D0"), border = col_dark,
+          main = paste(v, "según Channel"), xlab = "Canal", ylab = paste(v, "(u.m.)"))
+  points(1:2, tapply(muestra[[v]], muestra$Channel, mean), pch = 18, col = col_urjc, cex = 1.5)
+
+  boxplot(as.formula(paste(v, "~ Region")), data = muestra,
+          col = c("#E5E7EB", "#D1D5DB", "#F3F4F6"), border = col_dark,
+          main = paste(v, "según Region"), xlab = "Región", ylab = paste(v, "(u.m.)"))
+  points(1:3, tapply(muestra[[v]], muestra$Region, mean), pch = 18, col = col_urjc, cex = 1.5)
+}
+par(mfrow = c(1, 1))
 ```
 
 ## 4c) Contrastes $\chi^2$ de bondad de ajuste y de independencia
 
-```{r ej4c_chi_cuadrado}
+```{r ej4c_chi_cuadrado, fig.width=9.5, fig.height=4.2}
 # 1. Bondad de ajuste sobre Region (proporciones iguales 1/3)
 obs_region <- table(muestra$Region)
 chi_gof <- chisq.test(obs_region, p = c(1/3, 1/3, 1/3))
@@ -427,6 +598,24 @@ min(chi_ind$expected)
 
 # Referencia sobre los 440 clientes completos
 chisq.test(table(datos$Channel, datos$Region), correct = FALSE)
+
+# Gráficos de los contrastes chi-cuadrado
+par(mfrow = c(1, 2), mar = c(4.5, 4.5, 3.6, 1.5))
+mat_gof <- rbind(Observada = as.numeric(chi_gof$observed),
+                 Esperada  = as.numeric(chi_gof$expected))
+colnames(mat_gof) <- names(obs_region)
+barplot(mat_gof, beside = TRUE, col = c(col_urjc, col_dark), border = NA, ylim = c(0, 198),
+        main = "Bondad de ajuste de Region", xlab = "Región", ylab = "Frecuencia (n = 220)")
+legend("topleft", legend = c("Observada", "Esperada (1/3)"),
+       fill = c(col_urjc, col_dark), border = NA, bty = "n")
+
+prop_cond <- prop.table(tabla_cr, margin = 2) * 100
+barplot(prop_cond, beside = FALSE, col = c(col_dark, col_urjc), border = "white", ylim = c(0, 118),
+        main = "Independencia Channel x Region", xlab = "Región", ylab = "Porcentaje (%)")
+abline(h = 67.7, col = "white", lty = 2, lwd = 1.6)
+legend("top", legend = c("Horeca (67,7%)", "Retail (32,3%)"),
+       fill = c(col_dark, col_urjc), border = NA, horiz = TRUE, bty = "n")
+par(mfrow = c(1, 1))
 ```
 
 ```{r sesion}
