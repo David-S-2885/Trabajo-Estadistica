@@ -34,3 +34,70 @@ salida.
 {\singlespacing
 \VerbatimInput[fontsize=\scriptsize, frame=single, framesep=2mm]{assets/salidas/ej3_salida_R.txt}
 }
+
+\clearpage
+\section{Gráficos y ejecución en R de los ejercicios 1 y 2}
+\label{app:ej12}
+
+Las capturas siguientes se han obtenido en RStudio al ejecutar
+\texttt{codigo-R/ejercio1\_y\_2.Rmd}. 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej12/captura_carga_frecuencias.png}
+    \caption{RStudio: páginas leídas, total de caracteres y frecuencias después de unificar los espacios y saltos de línea.}
+    \label{fig:ej12-carga-R}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej12/captura_transiciones.png}
+    \caption{RStudio: recuentos de pares consecutivos y matriz de probabilidades de transición.}
+    \label{fig:ej12-transiciones-R}
+\end{figure}
+
+\clearpage
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{assets/imagenes/ej12/captura_resumen.png}
+    \caption{RStudio: medias y desviaciones típicas de las 30 frecuencias finales para cada longitud.}
+    \label{fig:ej12-resumen-R}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.76\textwidth]{codigo-R/graficas/01_frecuencias.png}
+    \caption{Frecuencias relativas de vocales, consonantes y otros caracteres.}
+    \label{fig:ej12-frecuencias}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{codigo-R/graficas/04_simulaciones.png}
+    \caption{Evolución de las frecuencias relativas acumuladas. Cada curva gris corresponde a una simulación y la línea roja a la proporción del artículo. Las filas corresponden a $N=100$, $1000$ y $10\,000$.}
+    \label{fig:ej12-simulaciones}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{codigo-R/graficas/05_medias_desviaciones.png}
+    \caption{Medias de las frecuencias finales (arriba) y desviaciones típicas entre las 30 simulaciones (abajo). La línea roja representa la proporción del artículo.}
+    \label{fig:ej12-medias}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{codigo-R/graficas/02_log_verosimilitud.png}
+    \caption{Log-verosimilitud cerca del máximo. El punto azul interior señala las probabilidades estimadas. Se representa la diferencia respecto al valor máximo.}
+    \label{fig:ej12-verosimilitud}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[trim=200bp 80bp 120bp 72bp, clip, width=0.8\textwidth]{assets/imagenes/ej12/grafo_transiciones.png}
+    \caption{Grafo dirigido con las probabilidades de transición, redondeadas a dos decimales. Los bucles indican que la categoría se repite.}
+    \label{fig:ej12-modelo}
+\end{figure}
