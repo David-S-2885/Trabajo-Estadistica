@@ -1,29 +1,457 @@
 ---
-title: "practica_estadistica"
-output: html_document
-date: "2026-11-20"
+title: "Práctica: Estadística con R"
+subtitle: "Grado en Matemáticas — Estadística Matemáticas (Curso 2026–2027)"
+author: "Grupo B: Enrique Aldama Moradillo, Sara Guillén Martínez, David Sebastián Sticea Covaciu"
+date: "2026-12-22"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 ```
 
-## R Markdown
+Este archivo R Markdown es **completamente autocontenido**: no lee ningún fichero local. Descarga directamente desde Internet tanto el artículo científico de la URJC (Ejercicios 1 y 2) como el archivo ZIP oficial del conjunto *Wholesale customers* en UCI Machine Learning Repository (Ejercicios 3 y 4), valida todos los requisitos del enunciado y reproduce íntegramente los cálculos y gráficos de la memoria.
 
-This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+---
 
-When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+# Ejercicios 1 y 2: Cadenas de Markov (convergencia sin independencia)
 
-```{r cars}
-summary(cars)
+**Artículo seleccionado:** Delahoz-Domínguez, E. J., & Hijón-Neira, R. (2025). SAIL-Y: A socioeconomic and gender-aware career recommender system. *Electronics, 14*(20), 4121. <https://doi.org/10.3390/electronics14204121> (PDF en BURJC Digital: <https://burjcdigital.urjc.es/items/3f159d24-815d-4171-992e-adb1b73d2ab5>).
+
+```{r ej1_paquetes}
+if (!requireNamespace("pdftools", quietly = TRUE)) install.packages("pdftools")
+if (!requireNamespace("igraph", quietly = TRUE))   install.packages("igraph")
+library(pdftools)
+library(igraph)
 ```
 
-## Including Plots
+## 1a) Carga autocontenida del texto desde BURJC Digital
 
-You can also embed plots, for example:
+```{r ej1a_carga}
+url_pdf <- "https://burjcdigital.urjc.es/server/api/core/bitstreams/2133ef90-cb29-4ccd-a27d-965454c7a0d6/content"
+paginas <- pdf_text(url_pdf)
+texto   <- gsub("\\s+", " ", paste(paginas, collapse = " "))
 
-```{r pressure, echo=FALSE}
-plot(pressure)
+cat("Páginas extraídas del PDF:", length(paginas), "\n")
 ```
 
-Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+## 1b) Clasificación de caracteres y descriptiva
+
+```{r ej1b_clasificacion}
+caracteres           <- strsplit(texto, "")[[1]]
+estados              <- c("Vocales", "Consonantes", "Otros")
+caracteres_minuscula <- tolower(caracteres)
+
+es_vocal <- grepl("[aeiouáéíóúàèìòùü]", caracteres_minuscula)
+es_letra <- grepl("\\p{L}", caracteres_minuscula, perl = TRUE)
+
+categorias           <- rep("Otros", length(caracteres))
+categorias[es_letra] <- "Consonantes"
+categorias[es_vocal] <- "Vocales"
+categorias           <- factor(categorias, levels = estados)
+
+f_abs <- table(categorias)
+n_car <- length(categorias)
+f_rel <- as.numeric(f_abs) / n_car
+names(f_rel) <- estados
+
+frecuencias <- data.frame(
+  Categoria  = estados,
+  Absoluta   = as.integer(f_abs),
+  Relativa   = round(f_rel, 4),
+  Porcentaje = round(100 * f_rel, 2)
+)
+print(frecuencias, row.names = FALSE)
+
+barplot(f_rel, col = c("#2563EB", "#C8102E", "#4B5563"), border = NA,
+        ylim = c(0, 0.58), ylab = "Frecuencia relativa",
+        main = "Distribución de caracteres en el artículo")
+```
+
+## 1c) Estimación por máxima verosimilitud (multinomial)
+
+Modelizando $(x_V, x_C, x_O) \sim \operatorname{Multinomial}(n; p_V, p_C, p_O)$ con $p_V + p_C + p_O = 1$, la log-verosimilitud es $\ell(p_V, p_C, p_O) = \ln\frac{n!}{x_V!x_C!x_O!} + \sum_{i} x_i \ln p_i$. Maximizando el lagrangiano $\mathcal{L}(p, \lambda) = \ell(p) - \lambda(\sum_i p_i - 1)$ resulta $\partial\mathcal{L}/\partial p_i = x_i/p_i - \lambda = 0 \Rightarrow \lambda = n$ y $\widehat{p}_i = x_i/n$.
+
+```{r ej1c_mle}
+recuentos <- as.numeric(f_abs)
+p_hat     <- recuentos / n_car
+names(p_hat) <- estados
+print(round(p_hat, 4))
+
+log_verosimilitud <- function(prob_v, prob_c) {
+  prob_o <- 1 - prob_v - prob_c
+  if (prob_v <= 0 || prob_c <= 0 || prob_o <= 0) return(NA)
+  recuentos[1] * log(prob_v) + recuentos[2] * log(prob_c) + recuentos[3] * log(prob_o)
+}
+val_max <- log_verosimilitud(p_hat[1], p_hat[2])
+
+vals_v <- seq(p_hat[1] - 0.10, p_hat[1] + 0.10, length.out = 80)
+vals_c <- seq(p_hat[2] - 0.10, p_hat[2] + 0.10, length.out = 80)
+z_mat  <- outer(vals_v, vals_c, Vectorize(function(a, b) log_verosimilitud(a, b) - val_max))
+
+image(vals_v, vals_c, z_mat, col = hcl.colors(40, "YlOrRd", rev = FALSE),
+      xlab = expression(p[V]~"(Vocales)"), ylab = expression(p[C]~"(Consonantes)"),
+      main = "Log-verosimilitud relativa cerca del máximo")
+contour(vals_v, vals_c, z_mat, add = TRUE, drawlabels = TRUE)
+points(p_hat[1], p_hat[2], pch = 19, col = "#1D4ED8", cex = 1.4)
+legend("topright", "Máximo EMV", pch = 19, col = "#1D4ED8", bty = "o", bg = "white")
+```
+
+## 1d) Modelización del grafo y matriz de transición
+
+```{r ej1d_transiciones}
+origen  <- categorias[-n_car]
+destino <- categorias[-1]
+
+recuentos_trans <- table(Origen = origen, Destino = destino)
+P <- prop.table(recuentos_trans, margin = 1)
+print(recuentos_trans)
+print(round(P, 4))
+
+# Distribución estacionaria teórica pi (pi * P = pi)
+eig    <- eigen(t(P))
+idx_1  <- which.min(abs(Re(eig$values) - 1))
+pi_est <- Re(eig$vectors[, idx_1])
+pi_est <- pi_est / sum(pi_est)
+names(pi_est) <- estados
+print(round(pi_est, 4))
+
+# Grafo dirigido ponderado
+grafo <- graph_from_adjacency_matrix(as.matrix(P), mode = "directed", weighted = TRUE)
+E(grafo)$label <- sprintf("%.2f", E(grafo)$weight)
+E(grafo)$width <- 0.8 + 5.0 * E(grafo)$weight
+plot(grafo, layout = layout_in_circle(grafo),
+     vertex.size = 44, vertex.color = c("#DBEAFE", "#FDE8EC", "#E5E7EB"),
+     vertex.label.color = "black", edge.arrow.size = 0.4,
+     edge.curved = 0.25, edge.label.cex = 0.8,
+     main = "Grafo dirigido de transición")
+```
+
+## 1e) Simulación estocástica y resumen para el Ejercicio 2
+
+```{r ej1e_simulaciones, fig.width=11, fig.height=9}
+set.seed(2000)
+longitudes <- c(100, 1000, 10000)
+M <- 30
+
+simular_secuencia <- function(longitud, matriz_P, prob_ini) {
+  sec <- character(longitud)
+  sec[1] <- sample(estados, size = 1, prob = prob_ini)
+  for (pos in 2:longitud) {
+    sec[pos] <- sample(estados, size = 1, prob = matriz_P[sec[pos - 1], ])
+  }
+  sec
+}
+
+medias       <- matrix(0, nrow = 3, ncol = 3, dimnames = list(longitudes, estados))
+desviaciones <- matrix(0, nrow = 3, ncol = 3, dimnames = list(longitudes, estados))
+
+par(mfrow = c(3, 3), mar = c(4, 4, 3, 1))
+for (k in seq_along(longitudes)) {
+  N_len <- longitudes[k]
+  acum  <- replicate(3, matrix(0, nrow = N_len, ncol = M), simplify = FALSE)
+  for (m in seq_len(M)) {
+    sec <- simular_secuencia(N_len, P, p_hat)
+    for (j in 1:3) acum[[j]][, m] <- cumsum(sec == estados[j]) / seq_len(N_len)
+  }
+  for (j in 1:3) {
+    finales <- acum[[j]][N_len, ]
+    medias[k, j]       <- mean(finales)
+    desviaciones[k, j] <- sd(finales)
+    matplot(seq_len(N_len), acum[[j]], type = "l", lty = 1, col = "gray60",
+            ylim = c(0, 0.85), xlab = "Paso (t)", ylab = "Frec. relativa acum.",
+            main = sprintf("%s (N = %s)", estados[j],
+                           format(N_len, big.mark = ".", decimal.mark = ",")))
+    abline(h = p_hat[j], col = "#C8102E", lty = 2, lwd = 2)
+  }
+}
+par(mfrow = c(1, 1))
+
+cat("Medias de las frecuencias finales (M = 30):\n"); print(round(medias, 4))
+cat("\nDesviaciones típicas finales (M = 30):\n"); print(round(desviaciones, 4))
+```
+
+---
+
+# Carga autocontenida y validación del dataset (Ejercicios 3 y 4)
+
+**Conjunto de datos:** Cardoso, M. (2013). *Wholesale customers* [Conjunto de datos]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5030X> (<https://archive.ics.uci.edu/dataset/292/wholesale+customers>).
+
+Se descarga directamente el ZIP oficial de UCI, se aplica `complete.cases()` sobre las cuatro variables del estudio (`Grocery`, `Detergents_Paper`, `Channel`, `Region`) y se verifican los cuatro requisitos del enunciado (siguiendo el formato de `paddy.pdf`).
+
+```{r carga_validacion_uci}
+url_datos <- "https://archive.ics.uci.edu/static/public/292/wholesale+customers.zip"
+
+zipfile <- tempfile(fileext = ".zip")
+download.file(url_datos, zipfile, mode = "wb")
+
+carpeta <- tempfile()
+dir.create(carpeta)
+unzip(zipfile, exdir = carpeta)
+
+fichero <- list.files(carpeta, pattern = "Wholesale customers data\\.csv$",
+                      recursive = TRUE, full.names = TRUE)
+datos_orig <- read.csv(fichero[1], stringsAsFactors = FALSE)
+
+# Codificación oficial de los factores según la ficha de UCI
+datos_orig$Channel <- factor(datos_orig$Channel, levels = 1:2,
+                             labels = c("Horeca", "Retail"))
+datos_orig$Region  <- factor(datos_orig$Region, levels = 1:3,
+                             labels = c("Lisboa", "Oporto", "Otras"))
+
+vars_cuanti  <- c("Grocery", "Detergents_Paper")
+datos_brutos <- datos_orig[, c("Channel", "Region", vars_cuanti)]
+
+n_inicial <- nrow(datos_brutos)
+datos     <- datos_brutos[complete.cases(datos_brutos), ]
+N         <- nrow(datos)
+
+# Requisito 1: tamaño del dataset (>= 300 observaciones completas)
+n_inicial; N; N >= 300
+
+# Requisito 2: variables cuantitativas (>= 5 valores distintos y proporción máxima <= 0.50)
+valores_distintos <- sapply(datos[vars_cuanti], function(x) length(unique(x)))
+valores_distintos; valores_distintos >= 5
+
+prop_maxima <- sapply(datos[vars_cuanti], function(x) max(table(x)) / length(x))
+round(prop_maxima, 4); prop_maxima <= 0.50
+
+# Requisito 3: variables cualitativas (Region: >= 3 niveles y >= 30/nivel; Channel: >= 2 y >= 20/nivel)
+freq_region <- table(datos$Region)
+freq_region; length(freq_region) >= 3 && all(freq_region >= 30)
+
+freq_canal <- table(datos$Channel)
+freq_canal; length(freq_canal) >= 2 && all(freq_canal >= 20)
+
+# Requisito 4: calidad de los datos (0 valores ausentes y 0 duplicados)
+sum(is.na(datos_orig))
+sum(is.na(datos))
+sum(duplicated(datos_orig))
+```
+
+---
+
+# Ejercicio 3: Estadística descriptiva (análisis de datos reales)
+
+## 3a) Muestreo aleatorio estratificado proporcional ($n = 220$) y representatividad
+
+```{r ej3a_muestreo}
+set.seed(2026)
+
+N_h <- table(datos$Channel)
+n   <- 220
+n_h <- round(n * N_h / N) # 149 Horeca y 71 Retail (f = 1/2 exacto)
+print(rbind(N_h, n_h))
+
+indices <- unlist(lapply(names(N_h), function(h) {
+  sample(which(datos$Channel == h), size = n_h[h])
+}))
+muestra <- datos[sort(indices), ]
+
+# Composición regional (no estratificada) y ganancia de precisión
+print(table(muestra$Region))
+print(round(100 * rbind(Fichero = prop.table(table(datos$Region)),
+                        Muestra = prop.table(table(muestra$Region))), 1))
+
+W_h <- as.numeric(N_h) / N
+ratio_var <- sapply(vars_cuanti, function(v)
+  sum(W_h * tapply(datos[[v]], datos$Channel, var)) / var(datos[[v]]))
+print(round(ratio_var, 3))
+print(round(1 / ((1 - n / N) / n * ratio_var + 1 / N)))
+
+# Comparación de estadísticos y distancia de Kolmogorov
+resumen <- function(x) c(Media = mean(x), Mediana = median(x),
+                         P25 = unname(quantile(x, 0.25)),
+                         P75 = unname(quantile(x, 0.75)), DT = sd(x))
+dist_kolmogorov <- function(x, y) {
+  p <- sort(unique(c(x, y)))
+  max(abs(ecdf(x)(p) - ecdf(y)(p)))
+}
+for (v in vars_cuanti) {
+  cat("\n==", v, "==\n")
+  t1 <- rbind(Fichero = resumen(datos[[v]]), Muestra = resumen(muestra[[v]]))
+  print(round(rbind(t1, `Dif. (%)` = 100 * (t1[2, ] / t1[1, ] - 1)), 1))
+  cat("D =", round(dist_kolmogorov(muestra[[v]], datos[[v]]), 3), "\n")
+}
+```
+
+## 3b) Análisis univariante cuantitativo
+
+```{r ej3b_univariante}
+asimetria <- function(x) { d <- x - mean(x); mean(d^3) / mean(d^2)^1.5 }
+curtosis  <- function(x) { d <- x - mean(x); mean(d^4) / mean(d^2)^2 - 3 }
+
+descriptiva <- function(x) {
+  q <- quantile(x, c(0.10, 0.25, 0.50, 0.75, 0.90))
+  c(Media = mean(x), Mediana = unname(q[3]), P10 = unname(q[1]),
+    P25 = unname(q[2]), P75 = unname(q[4]), P90 = unname(q[5]),
+    Min = min(x), Max = max(x), DT = sd(x), RIC = IQR(x),
+    CV = sd(x) / mean(x), g1 = asimetria(x), g2 = curtosis(x))
+}
+print(round(sapply(muestra[vars_cuanti], descriptiva), 2))
+print(round(sapply(log(muestra[vars_cuanti]), function(x)
+  c(g1 = asimetria(x), g2 = curtosis(x))), 2))
+for (v in vars_cuanti) {
+  cat(v, ": atípicos =", length(boxplot.stats(muestra[[v]])$out),
+      "| en log =", length(boxplot.stats(log(muestra[[v]]))$out), "\n")
+}
+```
+
+## 3c) Análisis bivariante cualitativo-cuantitativo
+
+```{r ej3c_bivariante}
+por_grupo <- function(x, g) {
+  t(sapply(split(x, g), function(z)
+    c(n = length(z), Media = mean(z), Mediana = median(z),
+      DT = sd(z), RIC = IQR(z), CV = sd(z) / mean(z))))
+}
+eta2 <- function(x, g) {
+  medias <- tapply(x, g, mean); ng <- tapply(x, g, length)
+  sum(ng * (medias - mean(x))^2) / sum((x - mean(x))^2)
+}
+for (v in vars_cuanti) for (g in c("Channel", "Region")) {
+  cat("\n==", v, "según", g, "==\n")
+  print(round(por_grupo(muestra[[v]], muestra[[g]]), 2))
+  cat("eta^2 =", round(eta2(muestra[[v]], muestra[[g]]), 3),
+      "| eta^2 (log) =", round(eta2(log(muestra[[v]]), muestra[[g]]), 3), "\n")
+}
+```
+
+## 3d–3e) Asociación cuantitativa y regresión lineal simple
+
+```{r ej3de_asociacion_regresion}
+x <- muestra$Grocery
+y <- muestra$Detergents_Paper
+
+print(round(c(Pearson = cor(x, y), Spearman = cor(x, y, method = "spearman"),
+              Pearson_log = cor(log(x), log(y))), 3))
+print(round(sapply(split(muestra, muestra$Channel), function(d)
+  c(n = nrow(d), Pearson = cor(d$Grocery, d$Detergents_Paper),
+    Spearman = cor(d$Grocery, d$Detergents_Paper, method = "spearman"))), 3))
+
+modelo1 <- lm(Detergents_Paper ~ Grocery, data = muestra)
+modelo2 <- lm(log(Detergents_Paper) ~ log(Grocery), data = muestra)
+summary(modelo1)
+summary(modelo2)
+
+# Corrección de Duan para retransformar el modelo log-log a escala original
+pred_ingenua <- exp(fitted(modelo2))
+duan         <- mean(exp(residuals(modelo2)))
+r2_orig      <- function(pred) 1 - sum((y - pred)^2) / sum((y - mean(y))^2)
+print(round(c(factor_Duan = duan, R2_sin_corregir = r2_orig(pred_ingenua),
+              R2_Duan = r2_orig(duan * pred_ingenua)), 3))
+```
+
+---
+
+# Ejercicio 4: Inferencia estadística (estimación, contrastes y ANOVA)
+
+Todos los análisis inferenciales se ejecutan sobre exactamente la misma muestra estratificada `muestra` ($n = 220$) del Ejercicio 3.
+
+## 4a) Estimación por intervalos de confianza al 95 % para $\mu$
+
+```{r ej4a_intervalos_confianza}
+for (v in vars_cuanti) {
+  xv    <- muestra[[v]]
+  n_v   <- length(xv)
+  media <- mean(xv)
+  desv  <- sd(xv)
+  ee    <- desv / sqrt(n_v)
+  t_crit <- qt(0.975, df = n_v - 1)
+  me    <- t_crit * ee
+  ic    <- t.test(xv, conf.level = 0.95)$conf.int
+  sw    <- shapiro.test(xv)
+
+  s2_h  <- as.numeric(tapply(xv, muestra$Channel, var))
+  ee_st <- sqrt(sum((W_h^2) * (1 - as.numeric(n_h) / as.numeric(N_h)) * s2_h / as.numeric(n_h)))
+
+  cat("\n--- Variable:", v, "---\n")
+  cat(sprintf("Media = %.2f | DE = %.2f | CV = %.2f%% | EE = %.2f\n",
+              media, desv, 100 * desv / media, ee))
+  cat(sprintf("Margen de error (95%%) = %.2f u.m. (%.2f%% de la media)\n",
+              me, 100 * me / media))
+  cat(sprintf("IC 95%% (t estándar) = [%.2f, %.2f]\n", ic[1], ic[2]))
+  cat(sprintf("IC 95%% estratificado + FPC = [%.2f, %.2f] (ME = %.2f)\n",
+              media - t_crit * ee_st, media + t_crit * ee_st, t_crit * ee_st))
+  cat(sprintf("Media dataset completo (N=440) = %.2f\n", mean(datos[[v]])))
+  cat(sprintf("Shapiro-Wilk: W = %.4f, p-valor = %.4e\n", sw$statistic, sw$p.value))
+}
+```
+
+## 4b) Comparación de medias (dos grupos: `Channel`; tres grupos: `Region`)
+
+```{r ej4b_dos_grupos_channel}
+for (v in vars_cuanti) {
+  cat("\n==================", v, "según Channel ==================\n")
+  f_form <- as.formula(paste(v, "~ Channel"))
+
+  # Comprobación de homocedasticidad
+  print(var.test(f_form, data = muestra))
+  print(fligner.test(f_form, data = muestra))
+
+  # Prueba t de Welch e IC 95% para la diferencia de medias
+  print(t.test(f_form, data = muestra, var.equal = FALSE, conf.level = 0.95))
+
+  # Verificación no paramétrica y en escala log10
+  print(wilcox.test(f_form, data = muestra))
+  print(t.test(as.formula(paste("log10(", v, ") ~ Channel")),
+               data = muestra, var.equal = FALSE))
+}
+```
+
+```{r ej4b_tres_grupos_region}
+for (v in vars_cuanti) {
+  cat("\n==================", v, "según Region ==================\n")
+  f_form <- as.formula(paste(v, "~ Region"))
+
+  print(bartlett.test(f_form, data = muestra))
+  print(fligner.test(f_form, data = muestra))
+
+  modelo_aov <- aov(f_form, data = muestra)
+  print(summary(modelo_aov))
+  print(shapiro.test(residuals(modelo_aov)))
+
+  # Contrastes robustos ante heterocedasticidad y asimetría
+  ow <- oneway.test(f_form, data = muestra, var.equal = FALSE)
+  print(ow)
+  print(kruskal.test(f_form, data = muestra))
+
+  mod_log <- aov(as.formula(paste("log10(", v, ") ~ Region")), data = muestra)
+  print(summary(mod_log))
+  if (summary(mod_log)[[1]][["Pr(>F)"]][1] < 0.05 || ow$p.value < 0.05) {
+    print(TukeyHSD(mod_log))
+    print(pairwise.wilcox.test(muestra[[v]], muestra$Region, p.adjust.method = "holm"))
+  }
+}
+```
+
+## 4c) Contrastes $\chi^2$ de bondad de ajuste y de independencia
+
+```{r ej4c_chi_cuadrado}
+# 1. Bondad de ajuste sobre Region (modelo uniforme p_i = 1/3)
+obs_region <- table(muestra$Region)
+chi_gof <- chisq.test(obs_region, p = c(1/3, 1/3, 1/3))
+print(chi_gof)
+round(chi_gof$expected, 2)
+round(chi_gof$stdres, 3)
+
+# 2. Independencia entre Channel y Region
+tabla_cr <- table(Canal = muestra$Channel, Region = muestra$Region)
+chi_ind  <- chisq.test(tabla_cr, correct = FALSE)
+print(chi_ind)
+round(chi_ind$expected, 2)
+min(chi_ind$expected)
+round(chi_ind$stdres, 3)
+
+# Referencia sobre el dataset completo (N = 440)
+chisq.test(table(datos$Channel, datos$Region), correct = FALSE)
+```
+
+```{r sesion}
+sessionInfo()
+```

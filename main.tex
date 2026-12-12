@@ -1,4 +1,4 @@
-\documentclass[12pt, a4paper, twoside, titlepage]{article}
+\documentclass[10pt, a4paper, oneside, titlepage]{article}
 
 % --- Codificación, idioma y tipografía ---
 \usepackage[utf8]{inputenc}
@@ -7,10 +7,10 @@
 \usepackage{lmodern}
 \usepackage{microtype}
 
-% --- Márgenes y diseño de página ---
-\usepackage[left=3.5cm, top=2cm, right=3cm, includehead]{geometry}
+% --- Márgenes y diseño de página (optimizado para cumplir el límite de 12 páginas) ---
+\usepackage[left=2.2cm, right=2.2cm, top=2.0cm, bottom=2.0cm]{geometry}
 \usepackage{setspace}
-\onehalfspacing
+\setstretch{1.12}
 
 % --- Gráficos, colores y utilidades ---
 \usepackage{graphicx}
@@ -21,15 +21,18 @@
 \usepackage{multirow}
 \usepackage[inline]{enumitem}
 \usepackage{fancyvrb}
+\usepackage{xurl}
 \usepackage[font=small, labelfont=bf]{caption}
 
 % --- Colocación de figuras y tablas (evita páginas casi vacías) ---
-\renewcommand{\topfraction}{0.9}
-\renewcommand{\bottomfraction}{0.8}
-\renewcommand{\textfraction}{0.07}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
 \renewcommand{\floatpagefraction}{0.85}
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
+\setcounter{tocdepth}{2}
+
 \usepackage[hypertexnames=false, colorlinks=true, linkcolor=urjcdark, urlcolor=urjcred, citecolor=urjcred]{hyperref}
 
 % --- Paleta institucional URJC ---
@@ -38,20 +41,15 @@
 \definecolor{urjcgray}{HTML}{4B5563}
 \definecolor{urjcbglight}{HTML}{F9FAFB}
 
+% --- Datos generales (portada) ---
 \newcommand{\grado}{Grado en Matemáticas}
 \newcommand{\asignatura}{Estadística Matemáticas}
 \newcommand{\curso}{2026--2027}
 \newcommand{\titulopractica}{Práctica: Estadística con R}
-\newcommand{\subtitulopractica}{Cadenas de Markov, Estadística Descriptiva e Inferencia Estadística}
 
 \newcommand{\autorone}{Enrique Aldama Moradillo}
 \newcommand{\autortwo}{Sara Guillén Martínez}
 \newcommand{\autorthree}{David Sebastián Sticea Covaciu}
-\newcommand{\autores}{%
-    \autorone \\
-    \autortwo \\
-    \autorthree
-}
 \newcommand{\grupoclase}{Grupo B}
 \newcommand{\fechaentrega}{22 de diciembre de 2026}
 
@@ -60,19 +58,23 @@
 % ==============================================================================
 \begin{document}
 
-% --- Portada---
+% --- Portada (no cuenta en el límite de 12 páginas) ---
 \input{chapters/portada}
 
-% --- Inicio de la memoria (numeración desde la página 1) ---
+% --- Inicio de la memoria (numeración desde la página 1, máximo 12 páginas) ---
 \pagenumbering{arabic}
 \setcounter{page}{1}
 
 \tableofcontents
-\newpage
+\vspace{0.8em}
+\noindent\rule{\linewidth}{0.4pt}
+\vspace{0.4em}
 
 \input{chapters/cadenas_markov}
 \input{chapters/estadistica_descriptiva}
 \input{chapters/inferencia_estadistica}
+
+% --- Bibliografía y Apéndices (no cuentan en el límite de 12 páginas) ---
 \input{chapters/bibliografia}
 \input{chapters/apendices}
 
