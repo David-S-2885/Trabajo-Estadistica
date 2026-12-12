@@ -5,8 +5,13 @@
 \clearpage
 \appendix
 \renewcommand{\thesection}{\Alph{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
 
-\section{Material complementario del Ejercicio 3}
+\phantomsection
+\addcontentsline{toc}{section}{Apéndices}
+\section*{Apéndices}
+
+\subsection{Material complementario del Ejercicio 3}
 \label{app:ej3}
 
 \begin{figure}[htbp]
@@ -26,7 +31,7 @@
     \label{fig:ej3-univ-det}
 \end{figure}
 
-\subsection*{Salida de R del Ejercicio 3}
+\subsubsection*{Salida de R del Ejercicio 3}
 Salida obtenida al ejecutar \texttt{codigo-R/ejercicio\_3\_wholesale.Rmd} con
 R~4.6.2. Los números que aparecen en la Sección~\ref{sec:descriptiva} proceden de esta
 salida.
@@ -36,7 +41,7 @@ salida.
 }
 
 \clearpage
-\section{Gráficos y ejecución en R de los ejercicios 1 y 2}
+\subsection{Gráficos y ejecución en R de los ejercicios 1 y 2}
 \label{app:ej12}
 
 Las capturas siguientes se han obtenido en RStudio al ejecutar
