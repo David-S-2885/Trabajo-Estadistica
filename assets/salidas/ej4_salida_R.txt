@@ -22,6 +22,10 @@ Variable: Detergents_Paper
   IC 95% = [2119.65, 3449.66]
   Media del fichero completo (N=440) = 2881.49
 
+IC 95% con el estimador estratificado (EE = sqrt(sum(W_h^2 s_h^2 / n_h)), gl = n - 2):
+  Grocery: media = 7756.27 | EE = 554.75 | margen = 1093.35 (14.1%) | IC 95% = [6662.92, 8849.63]
+  Detergents_Paper: media = 2784.65 | EE = 271.94 | margen = 535.96 (19.2%) | IC 95% = [2248.69, 3320.62]
+
 --- (b.1) COMPARACIÓN DE MEDIAS POR CHANNEL (2 GRUPOS) ---
 
 >> Grocery según Channel
@@ -105,6 +109,99 @@ Residuals   217 5.342e+09 24616336
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ANOVA no significativo (p = 0.0561 >= 0.05): no procede Tukey.
+
+--- (b.2') REGION EN ESCALA LOGARÍTMICA Y COMPROBACIONES DE ROBUSTEZ ---
+
+>> log(Grocery) según Region
+
+	Bartlett test of homogeneity of variances
+
+data:  log(Grocery) by Region
+Bartlett's K-squared = 3.9539, df = 2, p-value = 0.1385
+
+             Df Sum Sq Mean Sq F value Pr(>F)  
+Region        2    8.9   4.448   3.433  0.034 *
+Residuals   217  281.1   1.295                 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+Medias geométricas por región (u.m.):
+Lisboa Oporto  Otras 
+  3156   7417   4528 
+  Tukey multiple comparisons of means
+    95% family-wise confidence level
+
+Fit: aov(formula = f_log, data = muestra)
+
+$Region
+                    diff         lwr       upr     p adj
+Oporto-Lisboa  0.8545889  0.08495864 1.6242192 0.0253775
+Otras-Lisboa   0.3611660 -0.17847992 0.9008118 0.2567260
+Otras-Oporto  -0.4934230 -1.11470437 0.1278585 0.1486384
+
+Cocientes de medias geométricas e IC 95% simultáneos:
+               diff   lwr   upr
+Oporto-Lisboa 2.350 1.089 5.074
+Otras-Lisboa  1.435 0.837 2.462
+Otras-Oporto  0.611 0.328 1.136
+
+	One-way analysis of means (not assuming equal variances)
+
+data:  Grocery and Region
+F = 3.9873, num df = 2.000, denom df = 42.848, p-value = 0.02582
+
+
+	Kruskal-Wallis rank sum test
+
+data:  Grocery by Region
+Kruskal-Wallis chi-squared = 8.3655, df = 2, p-value = 0.01526
+
+Efecto de Region controlando por Channel (escala log):
+Analysis of Variance Table
+
+Response: log(Grocery)
+           Df  Sum Sq Mean Sq  F value Pr(>F)    
+Channel     1 112.724 112.724 138.6502 <2e-16 ***
+Region      2   1.675   0.837   1.0299 0.3588    
+Residuals 216 175.610   0.813                    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+>> log(Detergents_Paper) según Region
+
+	Bartlett test of homogeneity of variances
+
+data:  log(Detergents_Paper) by Region
+Bartlett's K-squared = 1.265, df = 2, p-value = 0.5313
+
+             Df Sum Sq Mean Sq F value Pr(>F)
+Region        2    8.8   4.379   1.523   0.22
+Residuals   217  623.9   2.875               
+Medias geométricas por región (u.m.):
+Lisboa Oporto  Otras 
+   605   1412    852 
+ANOVA en log no significativo: no procede Tukey.
+
+	One-way analysis of means (not assuming equal variances)
+
+data:  Detergents_Paper and Region
+F = 2.0279, num df = 2.000, denom df = 40.563, p-value = 0.1447
+
+
+	Kruskal-Wallis rank sum test
+
+data:  Detergents_Paper by Region
+Kruskal-Wallis chi-squared = 3.0555, df = 2, p-value = 0.217
+
+Efecto de Region controlando por Channel (escala log):
+Analysis of Variance Table
+
+Response: log(Detergents_Paper)
+           Df Sum Sq Mean Sq  F value Pr(>F)    
+Channel     1 346.63  346.63 262.7679 <2e-16 ***
+Region      2   1.08    0.54   0.4085 0.6651    
+Residuals 216 284.94    1.32                    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
 --- (c.1) CONTRASTE CHI-CUADRADO DE BONDAD DE AJUSTE (Region) ---
 

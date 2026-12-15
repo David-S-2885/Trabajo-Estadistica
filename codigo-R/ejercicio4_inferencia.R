@@ -82,6 +82,20 @@ for (v in vars_cuanti) {
   cat(sprintf("  Media del fichero completo (N=440) = %.2f\n", mean(datos[[v]])))
 }
 
+# IC con el estimador del muestreo estratificado (diseño del Ejercicio 3).
+# Sin corrección por población finita: la población de referencia no son los 440.
+cat("\nIC 95% con el estimador estratificado (EE = sqrt(sum(W_h^2 s_h^2 / n_h)), gl = n - 2):\n")
+W_h <- as.numeric(N_h) / N
+for (v in vars_cuanti) {
+  x     <- muestra[[v]]
+  s_h   <- tapply(x, muestra$Channel, sd)
+  m_st  <- sum(W_h * tapply(x, muestra$Channel, mean))
+  ee_st <- sqrt(sum(W_h^2 * s_h^2 / as.numeric(n_h)))
+  me_st <- qt(0.975, df = n - length(n_h)) * ee_st
+  cat(sprintf("  %s: media = %.2f | EE = %.2f | margen = %.2f (%.1f%%) | IC 95%% = [%.2f, %.2f]\n",
+              v, m_st, ee_st, me_st, 100 * me_st / m_st, m_st - me_st, m_st + me_st))
+}
+
 # 4. Apartado (b.1): Comparación de medias entre DOS grupos (Channel) ----------
 cat("\n--- (b.1) COMPARACIÓN DE MEDIAS POR CHANNEL (2 GRUPOS) ---\n")
 for (v in vars_cuanti) {
@@ -117,6 +131,30 @@ for (v in vars_cuanti) {
   } else {
     cat("ANOVA no significativo (p =", round(p_aov, 4), ">= 0.05): no procede Tukey.\n")
   }
+}
+
+# Bartlett rechaza la homocedasticidad en escala original: se repite en logaritmos
+cat("\n--- (b.2') REGION EN ESCALA LOGARÍTMICA Y COMPROBACIONES DE ROBUSTEZ ---\n")
+for (v in vars_cuanti) {
+  cat(sprintf("\n>> log(%s) según Region\n", v))
+  f_log <- as.formula(paste0("log(", v, ") ~ Region"))
+  print(bartlett.test(f_log, data = muestra))
+  aov_log <- aov(f_log, data = muestra)
+  print(summary(aov_log))
+  cat("Medias geométricas por región (u.m.):\n")
+  print(round(exp(tapply(log(muestra[[v]]), muestra$Region, mean)), 0))
+  if (summary(aov_log)[[1]][["Pr(>F)"]][1] < 0.05) {
+    tk <- TukeyHSD(aov_log)
+    print(tk)
+    cat("Cocientes de medias geométricas e IC 95% simultáneos:\n")
+    print(round(exp(tk$Region[, c("diff", "lwr", "upr")]), 3))
+  } else {
+    cat("ANOVA en log no significativo: no procede Tukey.\n")
+  }
+  print(oneway.test(as.formula(paste(v, "~ Region")), data = muestra))   # ANOVA de Welch
+  print(kruskal.test(as.formula(paste(v, "~ Region")), data = muestra))  # Kruskal-Wallis
+  cat("Efecto de Region controlando por Channel (escala log):\n")
+  print(anova(lm(as.formula(paste0("log(", v, ") ~ Channel + Region")), data = muestra)))
 }
 
 # 6. Apartado (c): Contrastes chi-cuadrado -------------------------------------

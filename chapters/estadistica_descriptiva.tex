@@ -15,8 +15,12 @@ de este ejercicio está en el Apéndice~\ref{app:ej3}.
 % ------------------------------------------------------------------------------
 \subsection{(a) Muestreo y representatividad}
 
-La unidad estadística es el cliente y la población de referencia, los 440 clientes de la
-cartera. Extraemos una muestra estratificada por canal con afijación proporcional
+La unidad estadística es el cliente. El fichero no es la población: es la cartera de un
+único distribuidor mayorista portugués durante un año, y tratamos sus 440 clientes como una
+realización de la \emph{población de referencia}, los clientes (Horeca y minoristas) de este
+distribuidor en condiciones de mercado análogas. El fichero actúa como marco muestral, y la
+inferencia del Ejercicio~4 se dirige a esa población, no a los 440 clientes, cuyas medias
+son conocidas. Extraemos una muestra estratificada por canal con afijación proporcional
 de $n=220$ ($f=1/2$): un m.a.s.\ sin reposición de 149 clientes Horeca y otro de 71 Retail. Estratificamos por canal porque es lo que más condiciona el
 gasto y así se gana precisión.
 
@@ -25,14 +29,24 @@ $\operatorname{Var}(\bar y_{st})/\operatorname{Var}(\bar y_{mas})\approx\sum_hW_
 por población finita, equivale a un m.a.s.\ sin reposición de entre 270 y 275 clientes en lugar
 de 220. No estratificamos por región para que su reparto en la muestra sea
 aleatorio.
-Tomamos 220 y no 150 para tener más clientes de Oporto.
+Tomamos $n=220$ y no el mínimo de 150 para tener más clientes de Oporto, la región más
+pequeña (10,7\,\% del fichero), y así al menos 20 observaciones en cada nivel: con
+$n=150$ se esperarían unos 16, y con 220 hemos obtenido 21. La ejecución del muestreo en
+RStudio se muestra en la Figura~\ref{fig:ej3-captura-muestreo} del Apéndice~\ref{app:ej3}.
 
 El reparto por canal coincide con el del fichero (67,7\,\% Horeca). Por región queda
 13,2/9,5/77,3\,\% (Lisboa/Oporto/Otras) frente a 17,5/10,7/71,8\,\%: Lisboa sale algo
 infrarrepresentada por azar. En las cuantitativas, las medias de la muestra difieren un
 $-2{,}5$\,\% y $-3{,}4$\,\% de las del fichero, las medianas un $0{,}6$\,\% y $-5{,}6$\,\%,
 y la máxima distancia entre las funciones de distribución empíricas es $D=0{,}025$
-(Figura~\ref{fig:ej3-fde}).
+(Figura~\ref{fig:ej3-fde}). La muestra representa bien al fichero.
+
+Extrapolar a una población más amplia es más arriesgado. Los clientes no son una muestra
+aleatoria de los negocios portugueses, sino los que eligieron a este proveedor; los datos
+son de un solo distribuidor, un solo año y un solo país; la región solo distingue Lisboa,
+Oporto y el resto, y el gasto está en unidades monetarias sin especificar. Las conclusiones
+valen para la clientela de este distribuidor, y generalizarlas a otros mayoristas, países o
+años exigiría otros datos.
 
 % ------------------------------------------------------------------------------
 \subsection{(b) Análisis univariante cuantitativo}
@@ -167,16 +181,20 @@ en droguería, y la recta de regresión explica el 87,7\,\% de la varianza de $Y
 ordenada en el origen $\hat\beta_0=-917{,}2$
 no tiene sentido práctico, porque sería un gasto negativo. Los residuos (Figura~\ref{fig:ej3-residuos})
 muestran heterocedasticidad, es decir forma de embudo, colas mucho más pesadas que la normal en el
-gráfico Q-Q y clientes muy influyentes, como el 334 (distancia de Cook 1,94). La LOWESS,
+gráfico Q-Q y clientes muy influyentes, como el 334 (distancia de Cook 1,94) y el 86, el de
+mayor palanca ($h=0{,}35$), que tiene el mayor gasto en \texttt{Grocery} y queda por debajo de la recta. La LOWESS,
 además, sube en los ajustados altos, donde solo hay unos pocos clientes Retail, así que en
 ese tramo la recta tampoco describe bien la tendencia. Sin los 16
 clientes con distancia de Cook mayor que $4/n$, la pendiente pasa a 0,439 y $R^2$ a 0,815.
+La salida de R de los ajustes de ambos modelos se muestra en la
+Figura~\ref{fig:ej3-captura-regresion} del Apéndice~\ref{app:ej3}.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{assets/imagenes/ej3/fig_e_residuos.pdf}
     \caption{Residuos estandarizados frente a ajustados (con LOWESS) y gráfico Q-Q normal
-    de los modelos~1 (M1) y~2 (M2).}
+    de los modelos~1 (M1) y~2 (M2). Se etiquetan los tres residuos más extremos y, en azul, el
+    cliente de mayor palanca (86 en M1 y 76 en M2).}
     \label{fig:ej3-residuos}
 \end{figure}
 

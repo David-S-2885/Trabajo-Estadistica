@@ -2,7 +2,7 @@
 \section{Inferencia estadística: estimación, contrastes y regresión}
 \label{sec:inferencia}
 
-En esta sección ampliamos el estudio del conjunto \textit{Wholesale customers} (Cardoso, 2013) usando la misma muestra estratificada por canal del ejercicio anterior ($n = 220$ clientes: 149 de \textit{Horeca} y 71 de \textit{Retail}; repartidos en 29 de \textit{Lisboa}, 21 de \textit{Oporto} y 170 de \textit{Otras}). Seguimos trabajando con las dos variables cuantitativas (\texttt{Grocery} y \texttt{Detergents\_Paper}, en u.m.) y las dos cualitativas (\texttt{Channel} y \texttt{Region}). El código completo de R está en \texttt{codigo-R/practica\_estadistica.Rmd}, y su salida completa se incluye en el Apéndice~\ref{app:ej4}.
+En esta sección ampliamos el estudio del conjunto \textit{Wholesale customers} (Cardoso, 2013) usando la misma muestra estratificada por canal del ejercicio anterior ($n = 220$ clientes: 149 de \textit{Horeca} y 71 de \textit{Retail}; repartidos en 29 de \textit{Lisboa}, 21 de \textit{Oporto} y 170 de \textit{Otras}). Seguimos trabajando con las dos variables cuantitativas (\texttt{Grocery} y \texttt{Detergents\_Paper}, en u.m.) y las dos cualitativas (\texttt{Channel} y \texttt{Region}). Como se justificó en la Sección~\ref{sec:descriptiva}, la población de referencia son los clientes de este distribuidor, de los que el fichero es una realización, así que la inferencia no se refiere a los 440 clientes del fichero y no aplicamos la corrección por población finita. El código completo de R está en \texttt{codigo-R/practica\_estadistica.Rmd}, y su salida completa se incluye en el Apéndice~\ref{app:ej4}.
 
 % ==============================================================================
 \subsection{(a) Estimación por intervalos de confianza}
@@ -36,9 +36,9 @@ donde $s$ es la cuasidesviación típica muestral, $\operatorname{EE} = s/\sqrt{
     \label{fig:ej4_ic}
 \end{figure}
 
-Con un 95\% de confianza, el gasto medio anual en \texttt{Grocery} está entre $6\,451{,}20$ y $9\,061{,}34\text{ u.m.}$, y en \texttt{Detergents\_Paper} entre $2\,119{,}65$ y $3\,449{,}66\text{ u.m.}$ Si miramos las medias reales del fichero completo de 440 clientes ($7\,951{,}28$ y $2\,881{,}49\text{ u.m.}$), vemos que ambas caen dentro de su intervalo.
+Con un 95\% de confianza, el gasto medio anual en \texttt{Grocery} está entre $6\,451{,}20$ y $9\,061{,}34\text{ u.m.}$, y en \texttt{Detergents\_Paper} entre $2\,119{,}65$ y $3\,449{,}66\text{ u.m.}$ Como comprobación orientativa, las medias del fichero completo ($7\,951{,}28$ y $2\,881{,}49\text{ u.m.}$) caen dentro de su intervalo. No son el verdadero $\mu$, sino otra estimación con más datos, y la muestra es la mitad del fichero, así que no se trata de una comprobación independiente.
 
-En cuanto al margen de error ($E = 1\,305{,}07$ y $665{,}01\text{ u.m.}$), supone un 16,8\% y un 23,9\% respecto a sus medias. Es un margen bastante amplio a pesar de que $n = 220$ no es una muestra pequeña. Esto pasa porque las desviaciones típicas son muy grandes ($s = 9\,821{,}80$ y $5\,004{,}76\text{ u.m.}$) al mezclarse en la misma variable clientes \textit{Horeca} con clientes \textit{Retail} que gastan mucho más, además de algunos clientes con compras muy altas. Para estrechar estos intervalos habría que aumentar el tamaño muestral o estimar las medias por separado dentro de cada canal.
+En cuanto al margen de error ($E = 1\,305{,}07$ y $665{,}01\text{ u.m.}$), supone un 16,8\% y un 23,9\% respecto a sus medias. Es un margen bastante amplio a pesar de que $n = 220$ no es una muestra pequeña. Esto pasa porque las desviaciones típicas son muy grandes ($s = 9\,821{,}80$ y $5\,004{,}76\text{ u.m.}$) al mezclarse en la misma variable clientes \textit{Horeca} con clientes \textit{Retail} que gastan mucho más, además de algunos clientes con compras muy altas. Además, el intervalo $t$ anterior trata la muestra como un m.a.s.\ y resulta conservador. El estimador propio del diseño estratificado, con $\operatorname{EE}_{st}=\sqrt{\sum_h W_h^2 s_h^2/n_h}$ y $n-2=218$ grados de libertad, solo recoge la variabilidad dentro de cada canal. Da los intervalos $[6\,662{,}92;\; 8\,849{,}63]$ y $[2\,248{,}69;\; 3\,320{,}62]\text{ u.m.}$, con márgenes de $1\,093{,}35$ y $535{,}96\text{ u.m.}$ (14,1\,\% y 19,2\,\% de la media), un 16\,\% y un 19\,\% más estrechos. Para reducirlos más habría que aumentar el tamaño muestral.
 
 % ==============================================================================
 \subsection{(b) Comparación de medias}
@@ -101,17 +101,21 @@ Ahora comprobamos con un ANOVA de un factor (\texttt{aov()}) si el gasto medio c
 
 \begin{table}[htbp]
     \centering\footnotesize
-    \caption{Medias por \texttt{Region}, prueba de homocedasticidad de Bartlett y ANOVA de un factor ($n = 220$).}
+    \caption{Medias por \texttt{Region}, prueba de homocedasticidad de Bartlett y ANOVA de un factor en escala original y logarítmica ($n = 220$).}
     \label{tab:ej4_region}
-    \setlength{\tabcolsep}{5pt}
-    \begin{tabular}{@{}lccccc@{}}
+    \setlength{\tabcolsep}{3.5pt}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lccccccc@{}}
         \toprule
-        Variable & Lisboa ($\bar{x}$) & Oporto ($\bar{x}$) & Otras ($\bar{x}$) & Bartlett $K^2$ ($p$) & ANOVA $F(2,217)$ ($p$) \\
+        & \multicolumn{3}{c}{Media (u.m.)} & \multicolumn{2}{c}{Escala original} & \multicolumn{2}{c}{Escala logarítmica} \\
+        \cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+        Variable & Lisboa & Oporto & Otras & Bartlett $K^2$ ($p$) & $F(2,217)$ ($p$) & Bartlett $K^2$ ($p$) & $F(2,217)$ ($p$) \\
         \midrule
-        \texttt{Grocery}          & $4\,869{,}45$ & $11\,579{,}14$ & $7\,776{,}49$ & $22{,}68$ ($1{,}19{\cdot}10^{-5}$) & $2{,}893$ ($0{,}0576$) \\
-        \texttt{Detergents\_Paper} & $1\,744{,}76$ & $5\,077{,}67$  & $2\,678{,}79$ & $30{,}70$ ($2{,}15{\cdot}10^{-7}$) & $2{,}918$ ($0{,}0561$) \\
+        \texttt{Grocery}          & $4\,869{,}45$ & $11\,579{,}14$ & $7\,776{,}49$ & $22{,}68$ ($1{,}19{\cdot}10^{-5}$) & $2{,}893$ ($0{,}0576$) & $3{,}95$ ($0{,}139$) & $3{,}433$ ($0{,}0340$) \\
+        \texttt{Detergents\_Paper} & $1\,744{,}76$ & $5\,077{,}67$  & $2\,678{,}79$ & $30{,}70$ ($2{,}15{\cdot}10^{-7}$) & $2{,}918$ ($0{,}0561$) & $1{,}27$ ($0{,}531$) & $1{,}523$ ($0{,}220$) \\
         \bottomrule
-    \end{tabular}
+    \end{tabular}%
+    }
 \end{table}
 
 \begin{figure}[htbp]
@@ -121,22 +125,40 @@ Ahora comprobamos con un ANOVA de un factor (\texttt{aov()}) si el gasto medio c
     \label{fig:ej4_grupos}
 \end{figure}
 
+\paragraph{Comprobación previa de homocedasticidad (prueba de Bartlett).}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item \textbf{Hipótesis:} $H_0:\; \sigma^2_{\text{Lisboa}} = \sigma^2_{\text{Oporto}} = \sigma^2_{\text{Otras}}$ frente a $H_1:\;$ al menos una varianza es distinta (para cada variable y escala).
+    \item \textbf{Contraste y estadístico:} Prueba de Bartlett (\texttt{bartlett.test()}), con estadístico $K^2 \sim \chi^2_2$ aproximadamente bajo $H_0$.
+    \item \textbf{Nivel de significación:} $\alpha = 0{,}05$.
+    \item \textbf{Resultados y decisión:} En escala original $K^2 = 22{,}68$ ($p = 1{,}19 \times 10^{-5}$) y $K^2 = 30{,}70$ ($p = 2{,}15 \times 10^{-7}$): \textbf{rechazamos $H_0$}. En logaritmos $K^2 = 3{,}95$ ($p = 0{,}139$) y $K^2 = 1{,}27$ ($p = 0{,}531$): \textbf{no rechazamos $H_0$}.
+    \item \textbf{Conclusión:} En escala original la dispersión crece con el nivel de gasto y el ANOVA clásico no es fiable. En logaritmos, la escala que ya recomendamos en el Ejercicio~3, las varianzas son compatibles, así que hacemos el ANOVA sobre $\ln(\text{gasto})$. Comparar medias de logaritmos equivale a comparar medias geométricas.
+\end{itemize}
+
 \paragraph{ANOVA de un factor para \texttt{Grocery} según \texttt{Region}.}
 \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item \textbf{Hipótesis:} $H_0:\; \mu_{\text{Lisboa}} = \mu_{\text{Oporto}} = \mu_{\text{Otras}}$ frente a $H_1:\;$ al menos una región tiene una media distinta.
-    \item \textbf{Contraste y estadístico:} Análisis de varianza (ANOVA) de un factor, con estadístico $F = \operatorname{CM}_{\text{entre}}/\operatorname{CM}_{\text{dentro}} \sim F_{2,\,217}$ bajo $H_0$. Conviene tener en cuenta que la prueba de Bartlett rechaza la igualdad de varianzas ($K^2 = 22{,}68$, $p = 1{,}19 \times 10^{-5}$) y los datos son asimétricos, por lo que hay que interpretar el ANOVA con cautela.
+    \item \textbf{Hipótesis:} $H_0:\; \mu_{\text{Lisboa}} = \mu_{\text{Oporto}} = \mu_{\text{Otras}}$, con $\mu$ la media de $\ln(\texttt{Grocery})$ (medias geométricas iguales), frente a $H_1:\;$ al menos una región tiene una media distinta.
+    \item \textbf{Contraste y estadístico:} ANOVA de un factor sobre $\ln(\texttt{Grocery})$, con $F = \operatorname{CM}_{\text{entre}}/\operatorname{CM}_{\text{dentro}} \sim F_{2,\,217}$ bajo $H_0$.
     \item \textbf{Nivel de significación:} $\alpha = 0{,}05$.
-    \item \textbf{Resultados y decisión:} $F(2,\,217) = 2{,}893$, $p = 0{,}0576 > 0{,}05$. \textbf{No rechazamos $H_0$}. Como el ANOVA global no es significativo al 5\%, no procede aplicar comparaciones múltiples \textit{post-hoc} (como Tukey).
-    \item \textbf{Conclusión:} Aunque la media muestral de Oporto ($11\,579{,}14\text{ u.m.}$) es más alta que la de Lisboa ($4\,869{,}45\text{ u.m.}$), el contraste no alcanza significación estadística al 5\%. Como ya vimos en el Ejercicio 3, Oporto es un grupo pequeño ($n = 21$) donde unos pocos clientes grandes elevan mucho la media.
+    \item \textbf{Resultados y decisión:} $F(2,\,217) = 3{,}433$, $p = 0{,}0340 < 0{,}05$. \textbf{Rechazamos $H_0$}. El ANOVA clásico en escala original ($p = 0{,}0576$) no detectaba la diferencia porque las varianzas desiguales lo invalidan; el ANOVA de Welch ($F = 3{,}99$, $p = 0{,}026$) y Kruskal-Wallis ($\chi^2 = 8{,}37$, $p = 0{,}015$) coinciden con la escala logarítmica.
+    \item \textbf{Conclusión:} El gasto típico en alimentación envasada no es igual en las tres regiones. Las medias geométricas son $3\,156$ u.m.\ en Lisboa, $7\,417$ en Oporto y $4\,528$ en Otras; procede el análisis \textit{post-hoc}.
+\end{itemize}
+
+\paragraph{Comparaciones múltiples de Tukey para $\ln(\texttt{Grocery})$.}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item \textbf{Hipótesis:} Para cada par de regiones $i \neq j$, $H_0:\; \mu_i = \mu_j$ frente a $H_1:\; \mu_i \neq \mu_j$.
+    \item \textbf{Contraste y estadístico:} Prueba HSD de Tukey (\texttt{TukeyHSD()}), basada en el rango estudentizado, con IC simultáneos.
+    \item \textbf{Nivel de significación:} $\alpha = 0{,}05$ para el conjunto de las tres comparaciones.
+    \item \textbf{Resultados y decisión:} Oporto--Lisboa: diferencia $0{,}855$, $p_{\text{aj}} = 0{,}025$, \textbf{rechazamos $H_0$}. Otras--Lisboa ($p_{\text{aj}} = 0{,}257$) y Otras--Oporto ($p_{\text{aj}} = 0{,}149$): no rechazamos $H_0$.
+    \item \textbf{Conclusión:} Solo Oporto y Lisboa difieren: la media geométrica de Oporto es $e^{0{,}855} = 2{,}35$ veces la de Lisboa (IC al 95\,\%: de $1{,}09$ a $5{,}07$ veces). No es un efecto propio de la región: en la muestra, el 47,6\,\% de los clientes de Oporto son \textit{Retail}, frente al 13,8\,\% en Lisboa, y al añadir \texttt{Channel} al modelo la región deja de ser significativa ($F = 1{,}03$, $p = 0{,}359$).
 \end{itemize}
 
 \paragraph{ANOVA de un factor para \texttt{Detergents\_Paper} según \texttt{Region}.}
 \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item \textbf{Hipótesis:} $H_0:\; \mu_{\text{Lisboa}} = \mu_{\text{Oporto}} = \mu_{\text{Otras}}$ frente a $H_1:\;$ al menos una región tiene una media distinta.
-    \item \textbf{Contraste y estadístico:} ANOVA de un factor ($F \sim F_{2,\,217}$ bajo $H_0$). De nuevo, Bartlett indica varianzas distintas entre regiones ($K^2 = 30{,}70$, $p = 2{,}15 \times 10^{-7}$), algo esperado por la asimetría del gasto.
+    \item \textbf{Hipótesis:} $H_0:\; \mu_{\text{Lisboa}} = \mu_{\text{Oporto}} = \mu_{\text{Otras}}$, con $\mu$ la media de $\ln(\texttt{Detergents\_Paper})$, frente a $H_1:\;$ al menos una región tiene una media distinta.
+    \item \textbf{Contraste y estadístico:} ANOVA de un factor sobre $\ln(\texttt{Detergents\_Paper})$ ($F \sim F_{2,\,217}$ bajo $H_0$).
     \item \textbf{Nivel de significación:} $\alpha = 0{,}05$.
-    \item \textbf{Resultados y decisión:} $F(2,\,217) = 2{,}918$, $p = 0{,}0561 > 0{,}05$. \textbf{No rechazamos $H_0$}, por lo que tampoco corresponde hacer pruebas \textit{post-hoc} de Tukey.
-    \item \textbf{Conclusión:} No hay evidencia suficiente al nivel $\alpha = 0{,}05$ para afirmar que el gasto medio en droguería y papel dependa de la región. En conjunto con el apartado anterior, vemos que lo que realmente marca la diferencia en el gasto es el canal de distribución (\texttt{Channel}), y no la región (\texttt{Region}).
+    \item \textbf{Resultados y decisión:} $F(2,\,217) = 1{,}523$, $p = 0{,}220 > 0{,}05$. \textbf{No rechazamos $H_0$}, por lo que no procede Tukey. Lo confirman el ANOVA en escala original ($p = 0{,}0561$), el de Welch ($p = 0{,}145$) y Kruskal-Wallis ($p = 0{,}217$).
+    \item \textbf{Conclusión:} No hay evidencia de que el gasto en droguería y papel dependa de la región. Junto con el apartado anterior, lo que marca la diferencia en el gasto es el canal (\texttt{Channel}), no la región (\texttt{Region}).
 \end{itemize}
 
 % ==============================================================================
@@ -184,8 +206,8 @@ Por último, contrastamos si el canal del cliente (\textit{Horeca} o \textit{Ret
 
 \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
     \item \textbf{Hipótesis:} $H_0:\; \texttt{Channel}$ y $\texttt{Region}$ son independientes frente a $H_1:\;$ existe asociación entre ambas variables.
-    \item \textbf{Contraste y estadístico:} Prueba $\chi^2$ de independencia de Pearson, $\chi^2 = \sum_{i=1}^{2}\sum_{j=1}^{3} (O_{ij} - E_{ij})^2/E_{ij} \sim \chi^2_{(2-1)(3-1)} = \chi^2_2$ bajo $H_0$. Todas las frecuencias esperadas son mayores o iguales que 5 (la menor es $6{,}78$), así que el contraste es aplicable.
+    \item \textbf{Contraste y estadístico:} Prueba $\chi^2$ de independencia de Pearson, $\chi^2 = \sum_{i=1}^{2}\sum_{j=1}^{3} (O_{ij} - E_{ij})^2/E_{ij} \sim \chi^2_{(2-1)(3-1)} = \chi^2_2$ bajo $H_0$. Todas las frecuencias esperadas son mayores o iguales que 5 (la menor es $6{,}78$), así que el contraste es aplicable. Como el muestreo fija el número de clientes de cada canal, formalmente es un contraste de homogeneidad (misma distribución regional en \textit{Horeca} y \textit{Retail}), que usa el mismo estadístico y la misma distribución.
     \item \textbf{Nivel de significación:} $\alpha = 0{,}05$.
-    \item \textbf{Resultados y decisión:} $\chi^2 = 6{,}9164$, $\text{gl} = 2$, $p = 0{,}0315 < 0{,}05$. \textbf{Rechazamos $H_0$} en la muestra.
-    \item \textbf{Conclusión:} En nuestra muestra de 220 clientes aparece asociación entre canal y región: en Lisboa casi todos los clientes muestreados son de \textit{Horeca} (25 de 29, un 86,2\%, frente a solo 4 \textit{Retail}), mientras que en Oporto la proporción de \textit{Retail} sube al 47,6\% (10 de 21). Esto ayuda a entender también por qué la media muestral de Oporto salía más alta que la de Lisboa en el apartado anterior. No obstante, si repetimos la misma prueba con los 440 clientes completos del fichero obtenemos $\chi^2 = 4{,}3491$ ($p = 0{,}1137 > 0{,}05$), lo que indica que en el conjunto total no hay una relación significativa y que el resultado en la muestra se debe al azar al no haber estratificado por región.
+    \item \textbf{Resultados y decisión:} $\chi^2 = 6{,}9164$, $\text{gl} = 2$, $p = 0{,}0315 < 0{,}05$. \textbf{Rechazamos $H_0$}.
+    \item \textbf{Conclusión:} En nuestra muestra de 220 clientes aparece asociación entre canal y región: en Lisboa casi todos los clientes muestreados son de \textit{Horeca} (25 de 29, un 86,2\%, frente a solo 4 \textit{Retail}), mientras que en Oporto la proporción de \textit{Retail} sube al 47,6\% (10 de 21). Esto explica la diferencia entre Oporto y Lisboa que detectaba Tukey en el apartado anterior. Sin embargo, la evidencia es débil: con los 440 clientes del fichero, que contienen más información sobre la misma población, la prueba da $\chi^2 = 4{,}3491$ ($p = 0{,}1137 > 0{,}05$). Al no haber estratificado por región, la muestra exagera algo el desequilibrio (Lisboa sale infrarrepresentada, Sección~\ref{sec:descriptiva}), así que concluimos que la asociación entre canal y región, si existe, es moderada y no muy fiable.
 \end{itemize}
